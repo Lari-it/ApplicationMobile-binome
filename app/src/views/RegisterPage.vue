@@ -17,48 +17,49 @@
         />
       </div>
 
-      <ion-item class="ion-margin-bottom">
-        <ion-label position="floating">{{ t('common.name') }}</ion-label>
-        <ion-input
-          v-model="nom"
-          type="text"
-          autocomplete="name"
-          required
-        />
-      </ion-item>
+      <ion-input
+        v-model="nom"
+        type="text"
+        :label="t('common.name')"
+        label-placement="floating"
+        fill="outline"
+        autocomplete="name"
+        class="kaly-champ ion-margin-bottom"
+      />
 
-      <ion-item class="ion-margin-bottom">
-        <ion-label position="floating">{{ t('common.email') }}</ion-label>
-        <ion-input
-          v-model="email"
-          type="email"
-          autocomplete="email"
-          required
-        />
-      </ion-item>
+      <ion-input
+        v-model="email"
+        type="email"
+        :label="t('common.email')"
+        label-placement="floating"
+        fill="outline"
+        autocomplete="email"
+        class="kaly-champ ion-margin-bottom"
+      />
 
-      <ion-item class="ion-margin-bottom">
-        <ion-label position="floating">{{ t('common.password') }}</ion-label>
-        <ion-input
-          v-model="mdp"
-          type="password"
-          autocomplete="new-password"
-          required
-        />
-      </ion-item>
+      <ion-input
+        v-model="mdp"
+        type="password"
+        :label="t('common.password')"
+        label-placement="floating"
+        fill="outline"
+        autocomplete="new-password"
+        class="kaly-champ ion-margin-bottom"
+      />
 
-      <ion-item class="ion-margin-bottom">
-        <ion-label position="floating">{{ t('common.password') }} (confirm)</ion-label>
-        <ion-input
-          v-model="mdpConfirm"
-          type="password"
-          autocomplete="new-password"
-          required
-        />
-      </ion-item>
+      <ion-input
+        v-model="mdpConfirm"
+        type="password"
+        :label="t('common.password') + ' (confirm)'"
+        label-placement="floating"
+        fill="outline"
+        autocomplete="new-password"
+        class="kaly-champ ion-margin-bottom"
+      />
 
       <ion-button
         expand="block"
+        class="kaly-btn"
         :disabled="chargement || !formulaireValide"
         @click="sInscrire"
       >
@@ -68,7 +69,7 @@
 
       <p class="ion-text-center ion-margin-top">
         {{ t('common.have_account') }}
-        <ion-button router-link="/login" fill="clear">{{ t('common.login') }}</ion-button>
+        <ion-button router-link="/login" fill="clear" class="kaly-lien">{{ t('common.login') }}</ion-button>
       </p>
     </ion-content>
   </ion-page>
@@ -76,16 +77,14 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { useRouter } from 'vue-router';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
-  IonItem, IonLabel, IonInput, IonButton, IonSpinner, IonAlert,
-  toastController
+  IonPage, IonContent,
+  IonInput, IonButton, IonSpinner, IonText, IonAlert, useIonRouter, toastController
 } from '@ionic/vue';
 import { useAuth } from '@/composables/useAuth';
 import { useI18n } from '@/composables/useI18n';
 
-const router = useRouter();
+const ionRouter = useIonRouter();
 const { inscription } = useAuth();
 const { t } = useI18n();
 
@@ -98,8 +97,8 @@ const erreur = ref<string | null>(null);
 
 const formulaireValide = computed(() => {
   return nom.value.trim().length >= 2 &&
-         email.value.includes('@') &&
-         mdp.value.length >= 4 &&
+         email.value.trim() !== '' &&
+         mdp.value !== '' &&
          mdp.value === mdpConfirm.value;
 });
 
@@ -110,7 +109,7 @@ async function sInscrire() {
   erreur.value = null;
 
   try {
-    await inscription(nom.value.trim(), email.value, mdp.value);
+    await inscription(nom.value.trim(), email.value.trim(), mdp.value);
     const toast = await toastController.create({
       message: t('common.success'),
       duration: 1500,
@@ -118,11 +117,11 @@ async function sInscrire() {
       color: 'success',
     });
     await toast.present();
-    router.push('/tabs/recettes');
+    ionRouter.navigate('/tabs/recettes', 'root', 'replace');
   } catch (e: unknown) {
     const err = e as { message?: string; details?: Record<string, string> };
     if (err.details && Object.keys(err.details).length > 0) {
-      erreur.value = Object.values(err.details).join('\n');
+      erreur.value = Object.values(err.details).join(' ');
     } else {
       erreur.value = err.message || t('common.error');
     }

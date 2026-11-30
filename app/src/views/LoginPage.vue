@@ -16,29 +16,29 @@
           @did-dismiss="erreur = null"
         />
       </div>
+      <ion-input
+        v-model="email"
+        type="email"
+        :label="t('common.email')"
+        label-placement="floating"
+        fill="outline"
+        autocomplete="email"
+        class="kaly-champ ion-margin-bottom"
+      />
 
-      <ion-item class="ion-margin-bottom">
-        <ion-label position="floating">{{ t('common.email') }}</ion-label>
-        <ion-input
-          v-model="email"
-          type="email"
-          autocomplete="email"
-          required
-        />
-      </ion-item>
-
-      <ion-item class="ion-margin-bottom">
-        <ion-label position="floating">{{ t('common.password') }}</ion-label>
-        <ion-input
-          v-model="mdp"
-          type="password"
-          autocomplete="current-password"
-          required
-        />
-      </ion-item>
+      <ion-input
+        v-model="mdp"
+        type="password"
+        :label="t('common.password')"
+        label-placement="floating"
+        fill="outline"
+        autocomplete="current-password"
+        class="kaly-champ ion-margin-bottom"
+      />
 
       <ion-button
         expand="block"
+        class="kaly-btn"
         :disabled="chargement || !formulaireValide"
         @click="seConnecter"
       >
@@ -48,7 +48,7 @@
 
       <p class="ion-text-center ion-margin-top">
         {{ t('common.no_account') }}
-        <ion-button router-link="/register" fill="clear">{{ t('common.register') }}</ion-button>
+        <ion-button router-link="/register" fill="clear" class="kaly-lien">{{ t('common.register') }}</ion-button>
       </p>
     </ion-content>
   </ion-page>
@@ -56,16 +56,14 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { useRouter } from 'vue-router';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
-  IonItem, IonLabel, IonInput, IonButton, IonSpinner, IonAlert,
-  toastController
+  IonPage, IonContent,
+  IonInput, IonButton, IonSpinner, IonText, IonAlert, useIonRouter, toastController
 } from '@ionic/vue';
 import { useAuth } from '@/composables/useAuth';
 import { useI18n } from '@/composables/useI18n';
 
-const router = useRouter();
+const ionRouter = useIonRouter();
 const { connexion } = useAuth();
 const { t } = useI18n();
 
@@ -75,7 +73,7 @@ const chargement = ref(false);
 const erreur = ref<string | null>(null);
 
 const formulaireValide = computed(() => {
-  return email.value.includes('@') && mdp.value.length >= 4;
+  return email.value.trim() !== '' && mdp.value !== '';
 });
 
 async function seConnecter() {
@@ -85,7 +83,7 @@ async function seConnecter() {
   erreur.value = null;
 
   try {
-    await connexion(email.value, mdp.value);
+    await connexion(email.value.trim(), mdp.value);
     const toast = await toastController.create({
       message: t('common.success'),
       duration: 1500,
@@ -93,7 +91,7 @@ async function seConnecter() {
       color: 'success',
     });
     await toast.present();
-    router.push('/tabs/recettes');
+    ionRouter.navigate('/tabs/recettes', 'root', 'replace');
   } catch (e: unknown) {
     const err = e as { message?: string; statut?: number };
     if (err.statut === 401) {

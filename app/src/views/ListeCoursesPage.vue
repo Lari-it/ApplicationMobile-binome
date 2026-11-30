@@ -1,29 +1,21 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar color="primary">
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/recettes" :text="t('common.back')" />
-        </ion-buttons>
-        <ion-title>{{ t('shopping_list.title') }}</ion-title>
-        <ion-buttons slot="end">
-          <ion-button v-if="listeCourses.length > 0" @click="confirmerToutEffacer">
-            <ion-icon slot="icon-only" :icon="trashOutline" />
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+    <ion-content>
+      <div class="kaly-entete">
+        <div class="kaly-brand"><span class="kaly-brand-mark">✳</span>KALY!</div>
+        <div class="kaly-kicker">Carnet de courses</div>
+        <h2 class="kaly-titre">Ma liste<br /><span class="souligne">de courses</span></h2>
+      </div>
 
-    <ion-content class="ion-padding">
       <div v-if="listeCourses.length === 0" class="empty-state">
         <ion-icon :icon="cartOutline" class="large-icon" />
         <p>{{ t('shopping_list.empty') }}</p>
-        <ion-button router-link="/tabs/recettes" fill="outline">
+        <ion-button router-link="/tabs/recettes" class="kaly-btn-contour">
           {{ t('recettes.title') }}
         </ion-button>
       </div>
 
-      <ion-list v-else>
+      <ion-list v-else class="kaly-carte liste">
         <div v-for="(item, index) in listeCourses" :key="item.nom + item.unite">
           <ion-item-sliding>
             <ion-item>
@@ -44,6 +36,16 @@
         </div>
       </ion-list>
 
+      <ion-button
+        v-if="listeCourses.length > 0"
+        expand="block"
+        class="kaly-btn-rouge deconnexion"
+        @click="confirmerToutEffacer"
+      >
+        <ion-icon slot="start" :icon="trashOutline" />
+        {{ t('shopping_list.clear_all') }}
+      </ion-button>
+
       <ion-alert
         :is-open="showAlert"
         :header="t('shopping_list.clear_all')"
@@ -61,8 +63,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
-  IonList, IonItem, IonLabel, IonCheckbox, IonButtons, IonBackButton,
+  IonPage, IonContent,
+  IonList, IonItem, IonLabel, IonCheckbox,
   IonButton, IonIcon, IonItemSliding, IonItemOptions, IonItemOption,
   IonNote, IonAlert
 } from '@ionic/vue';
@@ -91,14 +93,23 @@ function handleToutEffacer() {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 80%;
+  padding: 60px 20px;
   text-align: center;
-  color: var(--ion-color-medium);
 }
 
 .large-icon {
   font-size: 64px;
   margin-bottom: 16px;
+  color: var(--kaly-muted);
+}
+
+.liste {
+  overflow: hidden;
+  padding: 0;
+}
+
+.deconnexion {
+  margin-top: 28px;
 }
 
 .item-done h3, .item-done p {
