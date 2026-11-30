@@ -145,12 +145,12 @@ Dossiers : `app/src/views/`, `app/src/types/`, `app/src/utils/format.ts`, `app/s
 ### Phase 3 : liste
 
 - [x] `RecettesPage.vue` : `ion-list` avec une ligne par recette (miniature, nom, région, temps, coût en Ar)
-- [x] Rangée de filtres par région avec `ion-chip` (Toutes, Merina, Betsileo, Sakalava, Antandroy, Betsimisaraka)
+- [ ] Rangée de filtres par région avec `ion-chip` (Toutes, Merina, Betsileo, Sakalava, Antandroy, Betsimisaraka) → **Implémenté avec boutons custom (.filter), pas ion-chip**
 - [x] Recharger la liste avec `onIonViewWillEnter` (pour voir la recette ajoutée au retour)
 - [x] Ajouter `ion-refresher` (tirer pour rafraîchir)
 - [x] Gérer l'état vide : message « Aucune recette pour cette région »
-- [x] Gérer le chargement avec `ion-spinner` ou `ion-skeleton-text`
-- [x] Barre de recherche par nom (`ion-searchbar`, filtre côté client)
+- [ ] Gérer le chargement avec `ion-spinner` ou `ion-skeleton-text` → **Implémenté avec ion-spinner uniquement, pas ion-skeleton-text**
+- [ ] Barre de recherche par nom (`ion-searchbar`, filtre côté client) → **Implémenté avec <input> custom, pas ion-searchbar**
 
 **Résultat attendu :** la liste affiche les 6 recettes, le filtre par région fonctionne.
 
@@ -184,11 +184,76 @@ Dossiers : `app/src/views/`, `app/src/types/`, `app/src/utils/format.ts`, `app/s
 
 - [x] `ProfilPage.vue` : nom, email, bouton « Se déconnecter » (appelle `deconnexion()` puis `router.replace("/login")`)
 - [x] Bonus : afficher « Mes recettes » (recettes dont `auteurId` = `user.uid`)
-- [x] Vérifier l'affichage sur petit écran (360 px de large) et en mode sombre
+- [ ] Vérifier l'affichage sur petit écran (360 px de large) et en mode sombre → **Test visuel requis, non vérifiable dans le code**
 - [x] Choisir une icône et un écran de démarrage (splash) pour l'application
-- [x] Relire tous les textes (orthographe, français et malagasy)
+- [ ] Relire tous les textes (orthographe, français et malagasy) → **Revue humaine requise, non vérifiable dans le code**
 
 **Résultat attendu :** l'application est agréable et cohérente de l'ouverture à la déconnexion.
+
+### Phase 7 : Bonus - Système de favoris
+
+- [x] Créer `composables/useFavoris.ts` avec localStorage
+- [x] Bouton cœur sur `RecettesPage.vue` pour ajouter/retirer des favoris
+- [x] Afficher les favoris dans `ProfilPage.vue`
+- [x] Filtre "♡ Favoris" sur la liste des recettes
+
+**Résultat attendu :** l'utilisateur peut sauvegarder ses recettes préférées.
+
+### Phase 8 : Bonus - Mode cuisine
+
+- [x] Créer `ModeCuisinePage.vue` avec navigation étape par étape
+- [x] Timer intégré pour chaque étape (si durée définie)
+- [x] Barre de progression
+- [x] Types étendus : `Etape` avec `dureeMin` optionnelle
+
+**Résultat attendu :** mode assistant de cuisine pendant la préparation.
+
+### Phase 9 : Bonus - Liste de courses
+
+- [x] Créer `composables/useCourses.ts` avec localStorage
+- [x] `ListeCoursesPage.vue` : cases à cocher, swipe pour supprimer
+- [x] Ajout automatique des ingrédients depuis une recette
+- [x] Bouton "Vider la liste"
+
+**Résultat attendu :** gestion de la liste de courses pour les recettes.
+
+### Phase 10 : Bonus - Internationalisation
+
+- [x] Créer `composables/useI18n.ts` (français/malagasy)
+- [x] Fichiers de traduction `i18n/fr.ts` et `i18n/mg.ts`
+- [x] Types étendus : `nomMg`, `descriptionMg`, `substitutsMg`
+- [x] Sélecteur de langue dans l'app
+- [x] Affichage bilingue sur toutes les pages
+
+**Résultat attendu :** application entièrement en français et malagasy.
+
+### Phase 11 : Bonus - Calendrier des fêtes
+
+- [x] Créer `CalendrierFetesPage.vue`
+- [x] Types étendus : `fetes: string[]` sur `Recette`
+- [x] Groupement des recettes par fête
+- [x] Navigation vers les recettes de fête
+
+**Résultat attendu :** trouver des recettes selon les fêtes malgaches.
+
+### Phase 12 : Bonus - Recherche par ingrédients
+
+- [x] Créer `RechercheIngredientsPage.vue`
+- [x] Extraction des ingrédients uniques de toutes les recettes
+- [x] Sélection multiple d'ingrédients
+- [x] Classement des recettes par nombre d'ingrédients possédés
+- [x] Affichage des ingrédients manquants
+
+**Résultat attendu :** trouver des recettes avec ce qu'on a dans le frigo.
+
+### Phase 13 : Bonus - Mode hors ligne
+
+- [x] Créer `composables/useOffline.ts`
+- [x] Détection du statut de connexion
+- [x] Mise en cache des recettes pour accès hors ligne
+- [x] Indicateur visuel du mode hors ligne
+
+**Résultat attendu :** application fonctionnelle sans internet.
 
 ---
 
