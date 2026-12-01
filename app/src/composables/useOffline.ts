@@ -38,13 +38,21 @@ async function synchroniserAttente() {
   if (queue.length === 0) return;
 
   console.log(`Synchronisation de ${queue.length} recettes en attente...`);
-  
-  // Importer api dynamiquement pour éviter les cycles 
-  const api = (await import('../services/api')).default; 
+
+  // Importer api dynamiquement pour éviter les cycles
+  const api = (await import('../services/api')).default;
 
   for (const item of [...queue]) {
     try {
-      await api.ajouterRecette(item.recette, item.image);
+      // Convertir base64 en File si nécessaire
+      let image: File | undefined;
+      if (item.imageBase64) {
+        const response = await fetch(item.imageBase64);
+        const blob = await response.blob();
+        image = new File([blob], 'image.jpg', { type: 'image/jpeg' });
+      }
+
+      await api.ajouterRecette(item.recette, image);
       // Supprimer de la file si réussi
       const currentQueue = getSyncQueue();
       const index = currentQueue.findIndex(i => i.id === item.id);
@@ -65,12 +73,23 @@ export function useOffline() {
     setCache,
     ajouterAFileSynchro: (recette: any, image?: any) => {
       const queue = getSyncQueue();
-      queue.push({
+      const item: any = {
         id: Date.now(),
         recette,
-        image // Attention: les Files ne se sérialisent pas bien en JSON
-      });
-      setSyncQueue(queue);
+      };
+      // Convertir l'image en base64 pour la sérialisation
+      if (image instanceof File) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          item.imageBase64 = reader.result as string;
+          queue.push(item);
+          setSyncQueue(queue);
+        };
+        reader.readAsDataURL(image);
+      } else {
+        queue.push(item);
+        setSyncQueue(queue);
+      }
     },
     synchroniserAttente
   };

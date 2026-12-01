@@ -1,5 +1,6 @@
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useAuth } from './useAuth';
+import type { User } from '@/types/recette';
 
 const STORAGE_KEY_PREFIX = 'favoris_';
 
@@ -31,6 +32,15 @@ export function useFavoris() {
       chargerFavoris(user.value.uid);
     }
   }
+
+  // Watcher pour recharger quand l'utilisateur change
+  watch(user, (nouvelUser: User | null) => {
+    if (nouvelUser) {
+      chargerFavoris(nouvelUser.uid);
+    } else {
+      favoris.value = new Set();
+    }
+  });
 
   // Vérifier si une recette est en favori
   const estFavori = computed(() => (recetteId: string) => favoris.value.has(recetteId));

@@ -98,7 +98,7 @@
               <div class="photo">
                 <img
                   v-if="aUneImage(recette)"
-                  :src="`${BASE_URL}${recette.imageUrl}`"
+                  :src="getImageUrl(recette)"
                   :alt="recette.nom"
                   @error="imagesEnErreur.add(recette.id)"
                 />

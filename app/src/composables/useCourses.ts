@@ -47,6 +47,10 @@ export function useCourses() {
       if (existing && existing.quantiteNum && newIng.quantiteNum) {
         existing.quantiteNum += newIng.quantiteNum;
         existing.quantite = `${existing.quantiteNum} ${existing.unite || ''}`;
+      } else if (existing && newIng.quantiteNum) {
+        // Si existing n'a pas de quantiteNum mais newIng en a
+        existing.quantiteNum = newIng.quantiteNum;
+        existing.quantite = `${existing.quantiteNum} ${existing.unite || ''}`;
       } else {
         items.value.push({
           ...newIng,

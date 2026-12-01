@@ -36,7 +36,7 @@ function firebaseUserToUser(firebaseUser: FirebaseUser): User {
         uid: firebaseUser.uid,
         nom: firebaseUser.displayName || '',
         email: firebaseUser.email || '',
-        token: '', // Firebase gère le token automatiquement
+        token: firebaseUser.uid, // Utiliser l'UID comme token pour compatibilité
     };
 }
 
