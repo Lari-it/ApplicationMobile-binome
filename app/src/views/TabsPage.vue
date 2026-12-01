@@ -7,24 +7,19 @@
       <ion-tab-bar slot="bottom">
         <ion-tab-button tab="recettes" href="/tabs/recettes">
           <ion-icon :icon="homeOutline" />
-          <ion-label>{{ t('recettes.tab') }}</ion-label>
+          <ion-label>Accueil</ion-label>
         </ion-tab-button>
 
         <ion-tab-button tab="ajouter" href="/tabs/ajouter" class="onglet-ajout">
           <span class="bouton-ajout">
             <ion-icon :icon="add" />
           </span>
-          <ion-label>{{ t('recettes.add_tab') }}</ion-label>
+          <ion-label>Ajouter</ion-label>
         </ion-tab-button>
 
-        <ion-tab-button tab="courses" href="/tabs/courses">
-          <ion-icon :icon="cartOutline" />
-          <ion-label>{{ t('shopping_list.tab') }}</ion-label>
-        </ion-tab-button>
-        
         <ion-tab-button tab="profil" href="/tabs/profil">
           <ion-icon :icon="happyOutline" />
-          <ion-label>{{ t('profile.tab') }}</ion-label>
+          <ion-label>Profil</ion-label>
         </ion-tab-button>
       </ion-tab-bar>
     </ion-tabs>
@@ -36,10 +31,7 @@ import {
   IonPage, IonTabs, IonRouterOutlet, IonTabBar,
   IonTabButton, IonIcon, IonLabel
 } from '@ionic/vue';
-import { homeOutline, add, happyOutline, cartOutline } from 'ionicons/icons';
-import { useI18n } from '@/composables/useI18n';
-
-const { t } = useI18n();
+import { homeOutline, add, happyOutline } from 'ionicons/icons';
 </script>
 
 <style scoped>

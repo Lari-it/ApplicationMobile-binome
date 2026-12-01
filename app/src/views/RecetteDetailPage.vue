@@ -57,7 +57,7 @@
           <em>{{ ajusterQuantite(ing.quantite, portions / PORTIONS_BASE) }}</em>
         </div>
 
-        <h3>On s'y met</h3>
+        <h3>On s’y met</h3>
         <div v-for="(etape, index) in recette.etapes" :key="index" class="step">
           <b>{{ index + 1 }}</b>
           <div>{{ etape }}</div>

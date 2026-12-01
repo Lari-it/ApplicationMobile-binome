@@ -37,7 +37,7 @@ export interface NouvelleRecette {
   region: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
   description: string;
   ingredients: Ingredient[];
-  etapes: (string | Etape)[];
+  etapes: string[];
   tempsMin: number;
   coutAr: number;
   portions?: number;

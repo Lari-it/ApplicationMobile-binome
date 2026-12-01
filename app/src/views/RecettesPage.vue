@@ -19,29 +19,15 @@
         </header>
 
         <div v-if="rechercheOuverte" class="searchbar">
-          <input v-model="recherche" type="search" :placeholder="t('recettes.search')" />
+          <input v-model="recherche" type="search" placeholder="Chercher une recette…" />
         </div>
 
         <section class="greeting">
           <div class="kaly-kicker">Mihinana tsara, e!</div>
-          <h2 class="kaly-titre">T'as faim ?<br /><span class="souligne">On cuisine quoi ?</span></h2>
+          <h2 class="kaly-titre">T’as faim ?<br /><span class="souligne">On cuisine quoi ?</span></h2>
           <p class="kaly-sous-titre">Des idées bien de chez nous, à préparer à ta façon.</p>
           <div class="sticker">MASAKA<br />TSARA<br />✳</div>
         </section>
-
-        <!-- Bonus 8: Recherche par ingrédients -->
-        <div class="ion-padding-horizontal">
-          <ion-button expand="block" class="kaly-btn-contour" router-link="/tabs/recherche-ing" size="small">
-            <ion-icon :icon="helpCircleOutline" slot="start" />
-            Qu'est-ce que je cuisine ?
-          </ion-button>
-        </div>
-
-        <!-- Bonus 11: Bandeau Hors Ligne -->
-        <div v-if="estHorsLigne" class="offline-banner">
-          <ion-icon :icon="cloudOfflineOutline" />
-          <span>{{ t('offline.banner') }}</span>
-        </div>
 
         <nav class="filters" aria-label="Régions">
           <button
@@ -123,13 +109,13 @@
                 </button>
               </div>
               <div class="recipe-info">
-                <h4>{{ lang === 'mg' ? recette.nomMg : recette.nom }}</h4>
+                <h4>{{ recette.nom }}</h4>
                 <p>{{ recette.region }} · {{ formatAr(recette.coutAr) }}</p>
               </div>
               <span class="card-arrow">↗</span>
             </article>
           </div>
-          <p v-else class="kaly-vide">C'est la seule recette pour ce choix.</p>
+          <p v-else class="kaly-vide">C’est la seule recette pour ce choix.</p>
         </template>
 
         <p v-else class="kaly-vide">{{ messageVide }}</p>
@@ -154,25 +140,21 @@ import {
   useIonRouter, toastController
 } from '@ionic/vue';
 import type { RefresherCustomEvent } from '@ionic/vue';
-import { restaurantOutline, heart, heartOutline, searchOutline, happyOutline, helpCircleOutline, cloudOfflineOutline } from 'ionicons/icons';
+import { restaurantOutline, heart, heartOutline, searchOutline, happyOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { formatAr } from '@/utils/format';
 import type { Recette } from '@/types/recette';
 import { useFavoris } from '@/composables/useFavoris';
-import { useI18n } from '@/composables/useI18n';
-import { useOffline } from '@/composables/useOffline';
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const ionRouter = useIonRouter();
-const { estFavori, toggleFavori, listeFavoris, charger: chargerFavoris } = useFavoris();
-const { t, lang } = useI18n();
-const { estHorsLigne, setCache, getCache } = useOffline();
 
 const regions = ['Merina', 'Betsileo', 'Sakalava', 'Antandroy', 'Betsimisaraka'] as const;
 const regionChoisie = ref<string | null>(null);
 const recherche = ref('');
 const rechercheOuverte = ref(false);
 const favorisSeulement = ref(false);
+const { estFavori, toggleFavori, listeFavoris, charger: chargerFavoris } = useFavoris();
 const toutesRecettes = ref<Recette[]>([]);
 const chargement = ref(true);
 const erreur = ref<string | null>(null);
@@ -211,7 +193,7 @@ const vedette = computed(() => recettes.value[0]);
 const autres = computed(() => recettes.value.slice(1));
 
 const messageVide = computed(() => {
-  if (favorisSeulement.value) return 'Aucune recette en favori. Touche le ♡ d'une recette.';
+  if (favorisSeulement.value) return 'Aucune recette en favori. Touche le ♡ d’une recette.';
   if (recherche.value.trim()) return 'Aucune recette ne correspond. Essaie un autre mot.';
   return regionChoisie.value
     ? 'Aucune recette pour cette région.'
@@ -253,15 +235,9 @@ async function charger() {
   erreur.value = null;
   try {
     toutesRecettes.value = await api.listeRecettes();
-    setCache(toutesRecettes.value);
   } catch (e: unknown) {
-    const cache = getCache();
-    if (cache && cache.length > 0) {
-      toutesRecettes.value = cache;
-    } else {
-      erreur.value = 'Impossible de charger les recettes.';
-      console.error(e);
-    }
+    erreur.value = 'Impossible de charger les recettes.';
+    console.error(e);
   } finally {
     chargement.value = false;
   }
@@ -682,17 +658,5 @@ onIonViewWillEnter(() => {
   height: 36px;
   font-size: 18px;
   cursor: pointer;
-}
-
-.offline-banner {
-  background: var(--kaly-yellow);
-  border: 1.3px solid var(--kaly-ink);
-  border-radius: 30px;
-  padding: 8px 12px;
-  margin: 8px 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 700 11px var(--kaly-font-mono);
 }
 </style>

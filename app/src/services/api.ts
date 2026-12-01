@@ -109,6 +109,11 @@ export default {
     });
   },
 
+  deconnexion(): Promise<void> {
+    // Pour l'API Express, la déconnexion est locale
+    return Promise.resolve();
+  },
+
   // --- Fonctions Recettes ---
   listeRecettes(region?: string): Promise<Recette[]> {
     const query = region ? `?region=${encodeURIComponent(region)}` : '';
