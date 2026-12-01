@@ -1,5 +1,6 @@
 // Script pour ajouter des recettes de départ dans Firestore
 // Exécuter avec: node scripts/seedFirestore.js
+// IMPORTANT: Mettre temporairement les règles Firestore en mode test avant d'exécuter ce script
 
 import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, addDoc } from 'firebase/firestore';
@@ -17,6 +18,11 @@ const firebaseConfig = {
 // Initialiser Firebase
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+
+console.log('⚠️  IMPORTANT: Assurez-vous que les règles Firestore sont en mode test avant d\'exécuter ce script');
+console.log('   Règles temporaires: allow read, write: if true;');
+console.log('   Après le seed, remettez les règles sécurisées');
+console.log('');
 
 // Recettes de départ
 const recettes = [

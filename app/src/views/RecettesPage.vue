@@ -19,7 +19,7 @@
         </header>
 
         <div v-if="rechercheOuverte" class="searchbar">
-          <input v-model="recherche" type="search" placeholder="Chercher une recette…" />
+          <input v-model="recherche" type="search" :placeholder="t('recettes.search')" />
         </div>
 
         <section class="greeting">
@@ -29,12 +29,28 @@
           <div class="sticker">MASAKA<br />TSARA<br />✳</div>
         </section>
 
+        <!-- Nouveaux boutons rapides -->
+        <section class="quick-actions">
+          <button class="action-card" @click="ionRouter.navigate('/galerie', 'forward')">
+            <ion-icon :icon="imagesOutline" />
+            <span>Galerie</span>
+          </button>
+          <button class="action-card" @click="ionRouter.navigate('/voyage', 'forward')">
+            <ion-icon :icon="airplaneOutline" />
+            <span>Voyage</span>
+          </button>
+          <button class="action-card" @click="ionRouter.navigate('/tabs/recherche-ing', 'forward')">
+            <ion-icon :icon="searchOutline" />
+            <span>Ingrédients</span>
+          </button>
+        </section>
+
         <nav class="filters" aria-label="Régions">
           <button
             class="filter"
             :class="{ active: regionChoisie === null && !favorisSeulement }"
             @click="toutVoir"
-          >Tout voir</button>
+          >{{ t('recettes.filter_region') }}</button>
           <button
             v-for="region in regions"
             :key="region"
@@ -46,7 +62,7 @@
             class="filter"
             :class="{ active: favorisSeulement }"
             @click="favorisSeulement = !favorisSeulement"
-          >♡ Favoris</button>
+          >♡ {{ t('recettes.my_favorites') }}</button>
         </nav>
 
         <div v-if="chargement" class="ion-text-center ion-padding">
@@ -140,12 +156,14 @@ import {
   useIonRouter, toastController
 } from '@ionic/vue';
 import type { RefresherCustomEvent } from '@ionic/vue';
-import { restaurantOutline, heart, heartOutline, searchOutline, happyOutline } from 'ionicons/icons';
+import { restaurantOutline, heart, heartOutline, searchOutline, happyOutline, imagesOutline, airplaneOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { formatAr } from '@/utils/format';
 import type { Recette } from '@/types/recette';
 import { useFavoris } from '@/composables/useFavoris';
+import { useI18n } from '@/composables/useI18n';
 
+const { t } = useI18n();
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const ionRouter = useIonRouter();
 
@@ -658,5 +676,44 @@ onIonViewWillEnter(() => {
   height: 36px;
   font-size: 18px;
   cursor: pointer;
+}
+
+.quick-actions {
+  display: flex;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 0 18px;
+}
+
+.action-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  background: white;
+  border: 1.5px solid var(--kaly-ink);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.action-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  background: var(--kaly-yellow);
+}
+
+.action-card ion-icon {
+  font-size: 24px;
+  color: var(--kaly-ink);
+}
+
+.action-card span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--kaly-ink);
 }
 </style>

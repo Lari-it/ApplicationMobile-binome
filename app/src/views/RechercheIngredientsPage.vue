@@ -108,6 +108,13 @@ function toggleSelection(ing: string) {
   }
 }
 
+function getImageUrl(recette: Recette): string {
+  if (recette.imageUrl.startsWith('data:')) {
+    return recette.imageUrl;
+  }
+  return `${BASE_URL}${recette.imageUrl}`;
+}
+
 async function charger() {
   try {
     toutesRecettes.value = await api.listeRecettes();
