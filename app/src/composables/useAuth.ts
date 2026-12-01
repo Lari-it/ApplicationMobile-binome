@@ -1,30 +1,9 @@
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import type { User } from '@/types/recette';
 import api from '@/services/api';
 
-const STORAGE_KEY = 'auth_user';
-
 const user = ref<User | null>(null);
-
-function chargerSession() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored) {
-    try {
-      user.value = JSON.parse(stored);
-      api.setToken(user.value?.token || null);
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  }
-}
-
-function sauvegarderSession(u: User | null) {
-  if (u) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(u));
-  } else {
-    localStorage.removeItem(STORAGE_KEY);
-  }
-}
+let unsubscribeAuth: (() => void) | null = null;
 
 export function useAuth() {
   const estConnecte = computed(() => user.value !== null);
@@ -32,27 +11,47 @@ export function useAuth() {
   async function connexion(email: string, mdp: string): Promise<User> {
     const u = await api.connexion(email, mdp);
     user.value = u;
-    api.setToken(u.token);
-    sauvegarderSession(u);
     return u;
   }
 
   async function inscription(nom: string, email: string, mdp: string): Promise<User> {
     const u = await api.inscription(nom, email, mdp);
     user.value = u;
-    api.setToken(u.token);
-    sauvegarderSession(u);
     return u;
   }
 
-  function deconnexion(): void {
+  async function deconnexion(): Promise<void> {
+    await api.deconnexion();
     user.value = null;
-    api.setToken(null);
-    sauvegarderSession(null);
   }
 
-  // Charger la session au démarrage
-  chargerSession();
+  // Utiliser onAuthStateChange si disponible (Firebase), sinon charger depuis localStorage
+  onMounted(() => {
+    if ('onAuthStateChange' in api) {
+      unsubscribeAuth = (api as any).onAuthStateChange((u: User | null) => {
+        user.value = u;
+      });
+    } else {
+      // Fallback pour API Express
+      const STORAGE_KEY = 'auth_user';
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        try {
+          user.value = JSON.parse(stored);
+          api.setToken(user.value?.token || null);
+        } catch {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      }
+    }
+  });
+
+  onUnmounted(() => {
+    if (unsubscribeAuth) {
+      unsubscribeAuth();
+      unsubscribeAuth = null;
+    }
+  });
 
   return {
     user,

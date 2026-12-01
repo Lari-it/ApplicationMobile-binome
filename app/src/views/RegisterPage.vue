@@ -1,69 +1,74 @@
 <template>
   <ion-page>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>{{ t('common.register') }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
     <ion-content class="ion-padding">
-      <div class="kaly-entete">
-        <div class="kaly-brand"><span class="kaly-brand-mark">✳</span>KALY!</div>
-        <div class="kaly-kicker">Inscription</div>
-        <h2 class="kaly-titre">Bienvenue dans<br /><span class="souligne">la cuisine.</span></h2>
-        <p class="kaly-sous-titre">Crée ton compte pour partager tes recettes.</p>
+      <div v-if="erreur" class="ion-margin-bottom">
+        <ion-alert
+          :is-open="!!erreur"
+          :header="t('common.error')"
+          :message="erreur"
+          :buttons="['OK']"
+          @did-dismiss="erreur = null"
+        />
       </div>
-      <ion-input
-        v-model="nom"
-        type="text"
-        label="Nom"
-        label-placement="floating"
-        fill="outline"
-        autocomplete="name"
-        class="kaly-champ ion-margin-bottom"
-      />
 
-      <ion-input
-        v-model="email"
-        type="email"
-        label="Email"
-        label-placement="floating"
-        fill="outline"
-        autocomplete="email"
-        class="kaly-champ ion-margin-bottom"
-      />
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('common.name') }}</ion-label>
+        <ion-input
+          v-model="nom"
+          type="text"
+          autocomplete="name"
+          required
+        />
+      </ion-item>
 
-      <ion-input
-        v-model="mdp"
-        type="password"
-        label="Mot de passe (6 caractères minimum)"
-        label-placement="floating"
-        fill="outline"
-        autocomplete="new-password"
-        class="kaly-champ ion-margin-bottom"
-      />
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('common.email') }}</ion-label>
+        <ion-input
+          v-model="email"
+          type="email"
+          autocomplete="email"
+          required
+        />
+      </ion-item>
 
-      <ion-input
-        v-model="mdpConfirm"
-        type="password"
-        label="Confirmer le mot de passe"
-        label-placement="floating"
-        fill="outline"
-        autocomplete="new-password"
-        class="kaly-champ ion-margin-bottom"
-      />
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('common.password') }}</ion-label>
+        <ion-input
+          v-model="mdp"
+          type="password"
+          autocomplete="new-password"
+          required
+        />
+      </ion-item>
 
-      <ion-text v-if="erreur" color="danger">
-        <p>{{ erreur }}</p>
-      </ion-text>
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('common.password') }} (confirm)</ion-label>
+        <ion-input
+          v-model="mdpConfirm"
+          type="password"
+          autocomplete="new-password"
+          required
+        />
+      </ion-item>
 
       <ion-button
         expand="block"
-        class="kaly-btn"
         :disabled="chargement || !formulaireValide"
         @click="sInscrire"
       >
         <ion-spinner v-if="chargement" slot="start" />
-        S'inscrire
+        {{ t('common.register') }}
       </ion-button>
 
       <p class="ion-text-center ion-margin-top">
-        Déjà un compte ?
-        <ion-button router-link="/login" fill="clear" class="kaly-lien">Se connecter</ion-button>
+        {{ t('common.have_account') }}
+        <ion-button router-link="/login" fill="clear">{{ t('common.login') }}</ion-button>
       </p>
     </ion-content>
   </ion-page>
@@ -71,14 +76,18 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useRouter } from 'vue-router';
 import {
-  IonPage, IonContent,
-  IonInput, IonButton, IonSpinner, IonText, useIonRouter
+  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
+  IonItem, IonLabel, IonInput, IonButton, IonSpinner, IonAlert,
+  toastController
 } from '@ionic/vue';
 import { useAuth } from '@/composables/useAuth';
+import { useI18n } from '@/composables/useI18n';
 
-const ionRouter = useIonRouter();
+const router = useRouter();
 const { inscription } = useAuth();
+const { t } = useI18n();
 
 const nom = ref('');
 const email = ref('');
@@ -88,9 +97,9 @@ const chargement = ref(false);
 const erreur = ref<string | null>(null);
 
 const formulaireValide = computed(() => {
-  return nom.value.trim() !== '' &&
-         email.value.trim() !== '' &&
-         mdp.value.length >= 6 &&
+  return nom.value.trim().length >= 2 &&
+         email.value.includes('@') &&
+         mdp.value.length >= 4 &&
          mdp.value === mdpConfirm.value;
 });
 
@@ -101,14 +110,21 @@ async function sInscrire() {
   erreur.value = null;
 
   try {
-    await inscription(nom.value.trim(), email.value.trim(), mdp.value);
-    ionRouter.navigate('/tabs/recettes', 'root', 'replace');
+    await inscription(nom.value.trim(), email.value, mdp.value);
+    const toast = await toastController.create({
+      message: t('common.success'),
+      duration: 1500,
+      position: 'top',
+      color: 'success',
+    });
+    await toast.present();
+    router.push('/tabs/recettes');
   } catch (e: unknown) {
     const err = e as { message?: string; details?: Record<string, string> };
     if (err.details && Object.keys(err.details).length > 0) {
-      erreur.value = Object.values(err.details).join(' ');
+      erreur.value = Object.values(err.details).join('\n');
     } else {
-      erreur.value = err.message || "Erreur d'inscription.";
+      erreur.value = err.message || t('common.error');
     }
   } finally {
     chargement.value = false;

@@ -1,30 +1,23 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, type User as FirebaseUser } from "firebase/auth";
 import { getFirestore, collection, getDocs, getDoc, addDoc, doc, query, orderBy, where } from "firebase/firestore";
 import type { Recette, NouvelleRecette, User } from '@/types/recette';
 
 // Your web app's Firebase configuration
-// TODO: Replace with your actual Firebase project configuration
 const firebaseConfig = {
-
-    apiKey: "AIzaSyB1xdyPmLFe-p99rAh9cn3t2nZl9PeaeDo",
-
-    authDomain: "recettes-malagasy-e6a72.firebaseapp.com",
-
-    projectId: "recettes-malagasy-e6a72",
-
-    storageBucket: "recettes-malagasy-e6a72.firebasestorage.app",
-
-    messagingSenderId: "435395046389",
-
-    appId: "1:435395046389:web:9221eedaadfa83192bcebc"
-
+  apiKey: "AIzaSyB1xdyPmLFe-p99rAh9cn3t2nZl9PeaeDo",
+  authDomain: "recettes-malagasy-e6a72.firebaseapp.com",
+  projectId: "recettes-malagasy-e6a72",
+  storageBucket: "recettes-malagasy-e6a72.firebasestorage.app",
+  messagingSenderId: "435395046389",
+  appId: "1:435395046389:web:9221eedaadfa83192bcebc"
 };
-
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
 
 // Initialize Firebase services
 export const auth = getAuth(app);
@@ -32,22 +25,22 @@ export const db = getFirestore(app);
 
 // Helper: Convertir FirebaseUser en User
 function firebaseUserToUser(firebaseUser: FirebaseUser): User {
-    return {
-        uid: firebaseUser.uid,
-        nom: firebaseUser.displayName || '',
-        email: firebaseUser.email || '',
-        token: firebaseUser.uid, // Utiliser l'UID comme token pour compatibilité
-    };
+  return {
+    uid: firebaseUser.uid,
+    nom: firebaseUser.displayName || '',
+    email: firebaseUser.email || '',
+    token: firebaseUser.uid, // Utiliser l'UID comme token pour compatibilité
+  };
 }
 
 // Helper: Convertir un File en base64
 function fileToBase64(file: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => resolve(reader.result as string);
-        reader.onerror = (error) => reject(error);
-    });
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = (error) => reject(error);
+  });
 }
 
 // Fonctions API compatibles avec api.ts
