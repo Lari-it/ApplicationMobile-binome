@@ -1,20 +1,28 @@
 <template>
   <ion-page>
-    <ion-content>
-      <div class="kaly-entete">
-        <div class="kaly-brand"><span class="kaly-brand-mark">✳</span>KALY!</div>
-        <div class="kaly-kicker">Carnet de fêtes</div>
-        <h2 class="kaly-titre">Calendrier<br /><span class="souligne">des fêtes</span></h2>
-      </div>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-buttons slot="start">
+          <ion-back-button default-href="/tabs/recettes" :text="t('common.back')" />
+        </ion-buttons>
+        <ion-title>{{ t('holiday.title') }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
 
+    <ion-content class="ion-padding">
       <div v-if="chargement" class="ion-text-center">
         <ion-spinner />
       </div>
 
       <div v-else>
         <div v-for="(recettes, fete) in fetesGrouped" :key="fete" class="fete-section ion-margin-bottom">
-          <h3 class="kaly-section">{{ fete }}</h3>
-          <ion-list class="kaly-carte liste">
+          <ion-item-divider sticky color="light">
+            <ion-label>
+              <h2 class="fete-title">{{ fete }}</h2>
+            </ion-label>
+          </ion-item-divider>
+          
+          <ion-list>
             <ion-item v-for="recette in recettes" :key="recette.id" :router-link="`/recette/${recette.id}`" button>
               <ion-thumbnail slot="start">
                 <img v-if="recette.imageUrl" :src="`${BASE_URL}${recette.imageUrl}`" />
@@ -28,7 +36,7 @@
           </ion-list>
         </div>
 
-        <div v-if="Object.keys(fetesGrouped).length === 0" class="kaly-vide">
+        <div v-if="Object.keys(fetesGrouped).length === 0" class="ion-text-center ion-padding">
           <p>{{ t('recettes.no_results') }}</p>
         </div>
       </div>
@@ -39,16 +47,15 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import {
-  IonPage, IonContent,
-  IonList, IonItem, IonLabel,
-  IonThumbnail, IonIcon, IonSpinner, useIonRouter
+  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
+  IonList, IonItem, IonLabel, IonItemDivider, IonButtons, IonBackButton,
+  IonThumbnail, IonIcon, IonSpinner
 } from '@ionic/vue';
-import { restaurantOutline, arrowBack } from 'ionicons/icons';
+import { restaurantOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import type { Recette } from '@/types/recette';
 import { useI18n } from '@/composables/useI18n';
 
-const ionRouter = useIonRouter();
 const { t, lang } = useI18n();
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -87,13 +94,10 @@ onMounted(charger);
 </script>
 
 <style scoped>
-.fete-section {
-  margin-bottom: 16px;
-}
-
-.liste {
-  overflow: hidden;
-  padding: 0;
+.fete-title {
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }
 
 .placeholder-thumb {
@@ -102,12 +106,7 @@ onMounted(charger);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--kaly-blue);
-  border-radius: 8px;
-}
-
-.placeholder-thumb ion-icon {
-  font-size: 32px;
-  color: rgba(32, 29, 36, 0.4);
+  background: #eee;
+  border-radius: 4px;
 }
 </style>

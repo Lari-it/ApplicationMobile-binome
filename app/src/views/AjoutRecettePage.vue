@@ -1,121 +1,129 @@
 <template>
   <ion-page>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>{{ t('recettes.add_title') }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
+
     <ion-content class="ion-padding">
-      <div class="kaly-entete">
-        <div class="kaly-brand"><span class="kaly-brand-mark">✳</span>KALY!</div>
-        <div class="kaly-kicker">Nouvelle recette</div>
-        <h2 class="kaly-titre">Partage ta<br /><span class="souligne">recette.</span></h2>
-        <p class="kaly-sous-titre">Elle sera visible par toute la communauté.</p>
-      </div>
-      <ion-input
-        v-model="form.nom"
-        label="Nom (français)"
-        label-placement="floating"
-        fill="outline"
-        class="kaly-champ ion-margin-bottom"
-      />
-
-      <ion-input
-        v-model="form.nomMg"
-        label="Nom (malagasy)"
-        label-placement="floating"
-        fill="outline"
-        class="kaly-champ ion-margin-bottom"
-      />
-
-      <ion-select
-        v-model="form.region"
-        label="Région"
-        label-placement="floating"
-        fill="outline"
-        class="kaly-champ ion-margin-bottom"
-      >
-        <ion-select-option v-for="region in regions" :key="region" :value="region">
-          {{ region }}
-        </ion-select-option>
-      </ion-select>
-
-      <ion-textarea
-        v-model="form.description"
-        label="Description"
-        label-placement="floating"
-        fill="outline"
-        :rows="3"
-        class="kaly-champ ion-margin-bottom"
-      />
-
-      <ion-input
-        v-model.number="form.tempsMin"
-        type="number"
-        label="Temps de préparation (minutes)"
-        label-placement="floating"
-        fill="outline"
-        class="kaly-champ ion-margin-bottom"
-      />
-
-      <ion-input
-        v-model.number="form.coutAr"
-        type="number"
-        label="Coût estimé (Ar)"
-        label-placement="floating"
-        fill="outline"
-        class="kaly-champ ion-margin-bottom"
-      />
-
-      <h3>Ingrédients</h3>
-      <div v-for="(ing, index) in form.ingredients" :key="index" class="ligne">
-        <ion-input
-          v-model="ing.nom"
-          label="Nom"
-          label-placement="floating"
-          fill="outline"
-          class="kaly-champ"
+      <div v-if="erreur" class="ion-margin-bottom">
+        <ion-alert
+          :is-open="!!erreur"
+          :header="t('common.error')"
+          :message="erreur"
+          :buttons="['OK']"
+          @did-dismiss="erreur = null"
         />
-        <ion-input
-          v-model="ing.quantite"
-          label="Quantité"
-          label-placement="floating"
-          fill="outline"
-          class="kaly-champ"
-        />
-        <ion-button color="danger" fill="clear" @click="retirerIngredient(index)">
-          <ion-icon slot="icon-only" :icon="trashOutline" />
-        </ion-button>
       </div>
-      <ion-button expand="block" class="kaly-btn-contour" @click="ajouterIngredient">
+
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('common.name') }} (français)</ion-label>
+        <ion-input v-model="form.nom" required />
+      </ion-item>
+
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('common.name') }} (malagasy)</ion-label>
+        <ion-input v-model="form.nomMg" required />
+      </ion-item>
+
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('recettes.region') }}</ion-label>
+        <ion-select v-model="form.region" :placeholder="t('recettes.filter_region')">
+          <ion-select-option value="Merina">Merina</ion-select-option>
+          <ion-select-option value="Betsileo">Betsileo</ion-select-option>
+          <ion-select-option value="Sakalava">Sakalava</ion-select-option>
+          <ion-select-option value="Antandroy">Antandroy</ion-select-option>
+          <ion-select-option value="Betsimisaraka">Betsimisaraka</ion-select-option>
+        </ion-select>
+      </ion-item>
+
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('recettes.description') }}</ion-label>
+        <ion-textarea v-model="form.description" :rows="3" required />
+      </ion-item>
+
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('details.portions') }} par défaut</ion-label>
+        <ion-input v-model.number="form.portions" type="number" required />
+      </ion-item>
+
+      <h3>{{ t('details.ingredients') }}</h3>
+      <div v-for="(ing, index) in form.ingredients" :key="index" class="ingredient-card ion-padding-bottom">
+        <div class="ingredient-row">
+          <ion-item class="ion-margin-bottom">
+            <ion-label position="floating">{{ t('common.name') }}</ion-label>
+            <ion-input v-model="ing.nom" />
+          </ion-item>
+          <ion-button color="danger" fill="clear" @click="retirerIngredient(index)">
+            <ion-icon slot="icon-only" :icon="trashOutline" />
+          </ion-button>
+        </div>
+        <div class="ingredient-row">
+          <ion-item>
+            <ion-label position="floating">{{ t('recettes.quantity_num') }}</ion-label>
+            <ion-input v-model.number="ing.quantiteNum" type="number" />
+          </ion-item>
+          <ion-item>
+            <ion-label position="floating">{{ t('recettes.unit') }}</ion-label>
+            <ion-select v-model="ing.unite">
+              <ion-select-option v-for="u in unitesSupportees" :key="u" :value="u">{{ u }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+        </div>
+        <ion-item class="ion-margin-top">
+          <ion-label position="floating">{{ t('recettes.substitute_optional') }}</ion-label>
+          <ion-input v-model="ing.substituts" />
+        </ion-item>
+      </div>
+      <ion-button expand="block" fill="outline" @click="ajouterIngredient">
         <ion-icon slot="start" :icon="addOutline" />
-        Ingrédient
+        {{ t('recettes.add_ingredient') }}
       </ion-button>
 
-      <h3>Étapes</h3>
-      <div v-for="(etape, index) in form.etapes" :key="index" class="ligne">
-        <ion-textarea
-          v-model="form.etapes[index]"
-          :label="`Étape ${index + 1}`"
-          label-placement="floating"
-          fill="outline"
-          :rows="2"
-          class="kaly-champ"
-        />
-        <ion-button color="danger" fill="clear" @click="retirerEtape(index)">
-          <ion-icon slot="icon-only" :icon="trashOutline" />
-        </ion-button>
+      <h3>{{ t('details.steps') }}</h3>
+      <div v-for="(etape, index) in form.etapes" :key="index" class="etape-card ion-padding-bottom">
+        <div class="etape-row">
+          <ion-item class="ion-margin-bottom">
+            <ion-label position="floating">{{ t('recettes.step_number') }} {{ index + 1 }}</ion-label>
+            <ion-textarea v-model="form.etapes[index].description" :rows="2" />
+          </ion-item>
+          <ion-button color="danger" fill="clear" @click="retirerEtape(index)">
+            <ion-icon slot="icon-only" :icon="trashOutline" />
+          </ion-button>
+        </div>
+        <ion-item>
+          <ion-label position="floating">{{ t('recettes.duration_min') }}</ion-label>
+          <ion-input v-model.number="form.etapes[index].dureeMin" type="number" />
+        </ion-item>
       </div>
-      <ion-button expand="block" class="kaly-btn-contour" @click="ajouterEtape">
+      <ion-button expand="block" fill="outline" @click="ajouterEtape">
         <ion-icon slot="start" :icon="addOutline" />
-        Étape
+        {{ t('recettes.add_step') }}
       </ion-button>
 
-      <h3>Photo (optionnelle)</h3>
-      <ion-button expand="block" class="kaly-btn-contour" @click="choisirImage">
-        <ion-icon slot="start" :icon="imageOutline" />
-        {{ imageNom || 'Choisir une photo' }}
-      </ion-button>
+      <ion-item class="ion-margin-bottom ion-margin-top">
+        <ion-label position="floating">{{ t('recettes.preparation_time') }}</ion-label>
+        <ion-input v-model.number="form.tempsMin" type="number" required />
+      </ion-item>
+
+      <ion-item class="ion-margin-bottom">
+        <ion-label position="floating">{{ t('details.cost') }} (Ar)</ion-label>
+        <ion-input v-model.number="form.coutAr" type="number" required />
+      </ion-item>
+
+      <h3>{{ t('recettes.image_optional') }}</h3>
+      <ion-item class="ion-margin-bottom" button @click="choisirImage">
+        <ion-label>
+          <h3>{{ imageNom || t('recettes.choose_image') }}</h3>
+          <p>{{ t('recettes.max_size') }}</p>
+        </ion-label>
+      </ion-item>
       <input
         ref="fileInput"
         type="file"
-        accept="image/*"
-        class="champ-fichier"
+        accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+        style="display: none"
         @change="onFileChange"
       />
       <div v-if="imagePreview" class="image-preview">
@@ -125,84 +133,88 @@
         </ion-button>
       </div>
 
-      <div v-if="erreurs.length > 0" class="kaly-erreurs ion-margin-top">
-        <ion-text color="danger">
-          <p v-for="message in erreurs" :key="message">{{ message }}</p>
-        </ion-text>
-      </div>
-
       <ion-button
         expand="block"
-        :disabled="chargement"
-        class="kaly-btn ion-margin-top"
+        :disabled="chargement || !formulaireValide"
+        class="ion-margin-top"
         @click="sauvegarder"
       >
         <ion-spinner v-if="chargement" slot="start" />
-        {{ chargement ? 'Envoi...' : 'Publier' }}
+        {{ t('common.save') }}
       </ion-button>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, computed } from 'vue';
+import { useRouter } from 'vue-router';
 import {
-  IonPage, IonContent,
-  IonInput, IonTextarea, IonSelect, IonSelectOption,
-  IonButton, IonSpinner, IonIcon, IonText, useIonRouter
+  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
+  IonItem, IonLabel, IonInput, IonTextarea, IonSelect, IonSelectOption,
+  IonButton, IonSpinner, IonAlert, IonIcon, IonText, toastController
 } from '@ionic/vue';
-import { addOutline, trashOutline, closeOutline, imageOutline } from 'ionicons/icons';
+import { addOutline, trashOutline, closeOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { notifierNouvelleRecette } from '@/utils/notif';
-import type { NouvelleRecette } from '@/types/recette';
+import type { NouvelleRecette, Ingredient, Etape } from '@/types/recette';
+import { useI18n } from '@/composables/useI18n';
+import { useOffline } from '@/composables/useOffline';
 
-const TAILLE_MAX = 3 * 1024 * 1024;
-const LARGEUR_MAX = 1080;
+const router = useRouter();
+const { t } = useI18n();
 
-const ionRouter = useIonRouter();
+const unitesSupportees = ['g', 'kg', 'kapoaka', 'cuillère à soupe', 'cuillère à café', 'verre', 'pièce', 'L', 'ml'];
 
-const regions = ['Merina', 'Betsileo', 'Sakalava', 'Antandroy', 'Betsimisaraka'] as const;
+const form = ref({
+  nom: '',
+  nomMg: '',
+  region: 'Merina',
+  description: '',
+  portions: 4,
+  ingredients: [{ nom: '', quantite: '', quantiteNum: undefined, unite: '', substituts: '' }],
+  etapes: [{ description: '', dureeMin: undefined }],
+  tempsMin: 0,
+  coutAr: 0,
+});
 
-function formulaireVide(): NouvelleRecette {
-  return {
-    nom: '',
-    nomMg: '',
-    region: 'Merina',
-    description: '',
-    ingredients: [{ nom: '', quantite: '' }],
-    etapes: [''],
-    tempsMin: 0,
-    coutAr: 0,
-  };
-}
-
-const form = ref<NouvelleRecette>(formulaireVide());
 const imageFile = ref<File | null>(null);
 const imageNom = ref('');
 const imagePreview = ref('');
 const fileInput = ref<HTMLInputElement | null>(null);
 const chargement = ref(false);
-const erreurs = ref<string[]>([]);
+const erreur = ref<string | null>(null);
+
+const formulaireValide = computed(() => {
+  const f = form.value;
+  const ingredientsValides = f.ingredients.every(ing => ing.nom.trim());
+  const etapesValides = f.etapes.every(etape => etape.description.trim());
+  return f.nom.trim().length >= 3 &&
+         f.nomMg.trim().length >= 2 &&
+         f.description.trim().length >= 10 &&
+         ingredientsValides &&
+         etapesValides &&
+         f.tempsMin > 0 &&
+         f.coutAr > 0;
+});
 
 function ajouterIngredient() {
-  form.value.ingredients.push({ nom: '', quantite: '' });
+  form.value.ingredients.push({ nom: '', quantite: '', quantiteNum: undefined, unite: '', substituts: '' });
 }
 
 function retirerIngredient(index: number) {
-  form.value.ingredients.splice(index, 1);
-  if (form.value.ingredients.length === 0) {
-    ajouterIngredient();
+  if (form.value.ingredients.length > 1) {
+    form.value.ingredients.splice(index, 1);
   }
 }
 
 function ajouterEtape() {
-  form.value.etapes.push('');
+  form.value.etapes.push({ description: '', dureeMin: undefined });
 }
 
 function retirerEtape(index: number) {
-  form.value.etapes.splice(index, 1);
-  if (form.value.etapes.length === 0) {
-    ajouterEtape();
+  if (form.value.etapes.length > 1) {
+    form.value.etapes.splice(index, 1);
   }
 }
 
@@ -211,61 +223,21 @@ function choisirImage() {
 }
 
 function onFileChange(event: Event) {
-  const cible = event.target as HTMLInputElement;
-  const fichier = cible.files?.[0];
-  if (!fichier) return;
-
-  if (fichier.size > TAILLE_MAX) {
-    erreurs.value = ["L'image ne doit pas dépasser 3 Mo."];
-    cible.value = '';
-    return;
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  if (file) {
+    if (file.size > 3 * 1024 * 1024) {
+      erreur.value = 'L\'image ne doit pas dépasser 3 Mo.';
+      return;
+    }
+    imageFile.value = file;
+    imageNom.value = file.name;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      imagePreview.value = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
   }
-
-  erreurs.value = [];
-  imageFile.value = fichier;
-  imageNom.value = fichier.name;
-  const lecteur = new FileReader();
-  lecteur.onload = () => {
-    imagePreview.value = lecteur.result as string;
-  };
-  lecteur.readAsDataURL(fichier);
-}
-
-// redimensionne la photo (largeur max 1080 px) et la convertit en jpeg
-function reduireImage(fichier: File): Promise<File> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(fichier);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      if (img.width <= LARGEUR_MAX) {
-        resolve(fichier);
-        return;
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = LARGEUR_MAX;
-      canvas.height = Math.round(img.height * LARGEUR_MAX / img.width);
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        resolve(fichier);
-        return;
-      }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          resolve(fichier);
-          return;
-        }
-        const nom = fichier.name.replace(/\.[^.]+$/, '') + '.jpg';
-        resolve(new File([blob], nom, { type: 'image/jpeg' }));
-      }, 'image/jpeg', 0.85);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(fichier);
-    };
-    img.src = url;
-  });
 }
 
 function retirerImage() {
@@ -277,78 +249,62 @@ function retirerImage() {
   }
 }
 
-function reinitialiser() {
-  form.value = formulaireVide();
-  erreurs.value = [];
-  retirerImage();
-}
-
-function valider(): string[] {
-  const f = form.value;
-  const messages: string[] = [];
-
-  if (f.nom.trim().length < 3) {
-    messages.push('Le nom doit contenir au moins 3 caractères.');
-  }
-  if (f.nomMg.trim().length < 2) {
-    messages.push('Le nom malagasy est obligatoire.');
-  }
-  if (f.description.trim().length < 10) {
-    messages.push('La description doit contenir au moins 10 caractères.');
-  }
-
-  const ingredientsRemplis = f.ingredients.filter(i => i.nom.trim() || i.quantite.trim());
-  if (ingredientsRemplis.length === 0) {
-    messages.push('Ajoutez au moins un ingrédient.');
-  } else if (ingredientsRemplis.some(i => !i.nom.trim() || !i.quantite.trim())) {
-    messages.push('Chaque ingrédient doit avoir un nom et une quantité.');
-  }
-
-  if (f.etapes.filter(e => e.trim()).length === 0) {
-    messages.push('Ajoutez au moins une étape.');
-  }
-  if (!(f.tempsMin > 0)) {
-    messages.push('Le temps doit être un nombre positif.');
-  }
-  if (!(f.coutAr > 0)) {
-    messages.push('Le coût doit être un nombre positif.');
-  }
-
-  return messages;
-}
-
 async function sauvegarder() {
-  erreurs.value = valider();
-  if (erreurs.value.length > 0) return;
+  if (!formulaireValide.value) return;
 
   chargement.value = true;
+  erreur.value = null;
+
+  const recetteData: NouvelleRecette = {
+    nom: form.value.nom.trim(),
+    nomMg: form.value.nomMg.trim(),
+    region: form.value.region as any,
+    description: form.value.description.trim(),
+    portions: form.value.portions,
+    ingredients: form.value.ingredients.map(ing => ({
+      nom: ing.nom.trim(),
+      quantite: ing.quantiteNum ? `${ing.quantiteNum} ${ing.unite}` : ing.nom,
+      quantiteNum: ing.quantiteNum,
+      unite: ing.unite,
+      substituts: ing.substituts.trim() || undefined
+    })),
+    etapes: form.value.etapes.map(etape => ({
+      description: etape.description.trim(),
+      dureeMin: etape.dureeMin
+    })),
+    tempsMin: form.value.tempsMin,
+    coutAr: form.value.coutAr,
+  };
+
+  const { estHorsLigne, ajouterAFileSynchro } = useOffline();
+
+  if (estHorsLigne.value) {
+    ajouterAFileSynchro(recetteData, imageFile.value || undefined);
+    const toast = await toastController.create({
+      message: 'Mode hors ligne : la recette sera envoyée au retour de la connexion.',
+      duration: 3000,
+      color: 'warning',
+      position: 'top'
+    });
+    await toast.present();
+    chargement.value = false;
+    router.push('/tabs/recettes');
+    return;
+  }
 
   try {
-    const recette: NouvelleRecette = {
-      nom: form.value.nom.trim(),
-      nomMg: form.value.nomMg.trim(),
-      region: form.value.region,
-      description: form.value.description.trim(),
-      ingredients: form.value.ingredients
-        .filter(i => i.nom.trim() && i.quantite.trim())
-        .map(i => ({ nom: i.nom.trim(), quantite: i.quantite.trim() })),
-      etapes: form.value.etapes.map(e => e.trim()).filter(e => e),
-      tempsMin: form.value.tempsMin,
-      coutAr: form.value.coutAr,
-    };
-
-    const image = imageFile.value ? await reduireImage(imageFile.value) : undefined;
-    await api.ajouterRecette(recette, image);
-    await notifierNouvelleRecette(recette.nom);
-
-    reinitialiser();
-    ionRouter.navigate('/tabs/recettes', 'root', 'replace');
+    await api.ajouterRecette(recetteData, imageFile.value || undefined);
+    
+    // Notification locale
+    await notifierNouvelleRecette(recetteData.nom);
+    
+    router.push('/tabs/recettes');
   } catch (e: unknown) {
     const err = e as { message?: string; details?: Record<string, string> };
     if (err.details && Object.keys(err.details).length > 0) {
-      erreurs.value = Object.values(err.details);
+      erreur.value = Object.values(err.details).join('\n');
     } else {
-      erreurs.value = [err.message || "Erreur lors de l'ajout de la recette."];
+      erreur.value = err.message || 'Erreur lors de l\'ajout de la recette.';
     }
   } finally {
     chargement.value = false;
@@ -358,25 +314,25 @@ async function sauvegarder() {
 
 <style scoped>
 h3 {
-  font: 400 19px var(--kaly-font-titre);
-  letter-spacing: -0.05em;
   margin: 24px 0 12px 0;
+  color: var(--ion-color-primary);
 }
 
-.ligne {
+.ingredient-card, .etape-card {
+  border-bottom: 1px solid #eee;
+  margin-bottom: 16px;
+}
+
+.ingredient-row,
+.etape-row {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin-bottom: 12px;
 }
 
-.ligne ion-input,
-.ligne ion-textarea {
+.ingredient-row ion-item,
+.etape-row ion-item {
   flex: 1;
-}
-
-.champ-fichier {
-  display: none;
 }
 
 .image-preview {
@@ -387,8 +343,7 @@ h3 {
 
 .image-preview img {
   width: 100%;
-  border: 1.3px solid var(--kaly-ink);
-  border-radius: 15px 15px 5px 15px;
+  border-radius: 8px;
 }
 
 .image-preview ion-button {
