@@ -16,6 +16,9 @@ const routes = [
     children: [
       { path: '', redirect: '/tabs/recettes' },
       { path: 'recettes', component: () => import('@/views/RecettesPage.vue') },
+      { path: 'voyage', component: () => import('@/views/VoyageCulinairePage.vue') },
+      { path: 'calendrier', component: () => import('@/views/CalendrierFetesPage.vue') },
+      { path: 'galerie', component: () => import('@/views/GaleriePage.vue') },
       { path: 'ajouter', component: () => import('@/views/AjoutRecettePage.vue') },
       { path: 'profil', component: () => import('@/views/ProfilPage.vue') },
       { path: 'courses', component: () => import('@/views/ListeCoursesPage.vue') },

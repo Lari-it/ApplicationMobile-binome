@@ -44,9 +44,25 @@ export interface NouvelleRecette {
   fetes?: string[];
 }
 
+export type UserRole = 'admin' | 'moderateur' | 'utilisateur';
+
+export interface UserProfile {
+  uid: string;
+  nom: string;
+  email: string;
+  role: UserRole;
+  bio?: string;
+  photoUrl?: string; // base64
+  dateNaissance?: string; // ISO date string
+  regionPreferee?: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface User {
   uid: string;
   nom: string;
   email: string;
   token: string;
+  role?: UserRole;
 }

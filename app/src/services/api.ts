@@ -3,7 +3,8 @@
 - Les pages n'utilisent jamais fetch() directement.
  */
 import type { Categorie, Commande, NouvelleCommande, Plat } from '@/types/gargote';
-import type { Recette, NouvelleRecette, User } from '@/types/recette';
+import type { Recette, NouvelleRecette, User, UserProfile, UserRole } from '@/types/recette';
+import firebaseService from './firebase';
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -110,8 +111,14 @@ export default {
   },
 
   deconnexion(): Promise<void> {
-    // Pour l'API Express, la déconnexion est locale
+    authToken = null;
     return Promise.resolve();
+  },
+
+  onAuthStateChange(callback: (user: User | null) => void): () => void {
+    // API Express ne supporte pas le state change en temps réel
+    // On retourne une fonction vide pour compatibilité
+    return () => {};
   },
 
   // --- Fonctions Recettes ---

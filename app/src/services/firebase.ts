@@ -2,8 +2,8 @@
 import { initializeApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, type User as FirebaseUser } from "firebase/auth";
-import { getFirestore, collection, getDocs, getDoc, addDoc, doc, query, orderBy, where } from "firebase/firestore";
-import type { Recette, NouvelleRecette, User } from '@/types/recette';
+import { getFirestore, collection, getDocs, getDoc, addDoc, doc, query, orderBy, where, updateDoc, deleteDoc, setDoc } from "firebase/firestore";
+import type { Recette, NouvelleRecette, User, UserProfile, UserRole } from '@/types/recette';
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
@@ -24,12 +24,13 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 
 // Helper: Convertir FirebaseUser en User
-function firebaseUserToUser(firebaseUser: FirebaseUser): User {
+function firebaseUserToUser(firebaseUser: FirebaseUser, profile?: UserProfile): User {
   return {
     uid: firebaseUser.uid,
     nom: firebaseUser.displayName || '',
     email: firebaseUser.email || '',
     token: firebaseUser.uid, // Utiliser l'UID comme token pour compatibilité
+    role: profile?.role || 'utilisateur',
   };
 }
 
@@ -54,12 +55,29 @@ export default {
     async inscription(nom: string, email: string, mdp: string): Promise<User> {
         const userCredential = await createUserWithEmailAndPassword(auth, email, mdp);
         await updateProfile(userCredential.user, { displayName: nom });
-        return firebaseUserToUser(userCredential.user);
+
+        // Créer le profil utilisateur dans Firestore
+        const profile: UserProfile = {
+            uid: userCredential.user.uid,
+            nom,
+            email,
+            role: 'utilisateur',
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+        };
+        await setDoc(doc(db, 'utilisateurs', userCredential.user.uid), profile);
+
+        return firebaseUserToUser(userCredential.user, profile);
     },
 
     async connexion(email: string, mdp: string): Promise<User> {
         const userCredential = await signInWithEmailAndPassword(auth, email, mdp);
-        return firebaseUserToUser(userCredential.user);
+
+        // Charger le profil utilisateur depuis Firestore
+        const profileDoc = await getDoc(doc(db, 'utilisateurs', userCredential.user.uid));
+        const profile = profileDoc.exists() ? profileDoc.data() as UserProfile : undefined;
+
+        return firebaseUserToUser(userCredential.user, profile);
     },
 
     async deconnexion(): Promise<void> {
@@ -67,9 +85,90 @@ export default {
     },
 
     onAuthStateChange(callback: (user: User | null) => void): () => void {
-        return onAuthStateChanged(auth, (firebaseUser) => {
-            callback(firebaseUser ? firebaseUserToUser(firebaseUser) : null);
+        return onAuthStateChanged(auth, async (firebaseUser) => {
+            if (firebaseUser) {
+                // Charger le profil utilisateur
+                const profileDoc = await getDoc(doc(db, 'utilisateurs', firebaseUser.uid));
+                const profile = profileDoc.exists() ? profileDoc.data() as UserProfile : undefined;
+                callback(firebaseUserToUser(firebaseUser, profile));
+            } else {
+                callback(null);
+            }
         });
+    },
+
+    // --- Fonctions Profil Utilisateur ---
+    async obtenirProfil(uid: string): Promise<UserProfile> {
+        const docRef = doc(db, 'utilisateurs', uid);
+        const snapshot = await getDoc(docRef);
+        if (!snapshot.exists()) {
+            throw new Error('Profil introuvable');
+        }
+        return snapshot.data() as UserProfile;
+    },
+
+    async mettreAJourProfil(uid: string, updates: Partial<UserProfile>, photo?: File): Promise<UserProfile> {
+        let photoUrl = updates.photoUrl;
+
+        // Convertir la photo en base64 si fournie
+        if (photo) {
+            photoUrl = await fileToBase64(photo);
+        }
+
+        const profileData = {
+            ...updates,
+            photoUrl,
+            updatedAt: Date.now(),
+        };
+
+        const docRef = doc(db, 'utilisateurs', uid);
+        await updateDoc(docRef, profileData);
+
+        const updated = await getDoc(docRef);
+        return updated.data() as UserProfile;
+    },
+
+    async supprimerProfil(uid: string): Promise<void> {
+        await deleteDoc(doc(db, 'utilisateurs', uid));
+    },
+
+    async listerUtilisateurs(role?: UserRole): Promise<UserProfile[]> {
+        let q;
+        if (role) {
+            q = query(
+                collection(db, 'utilisateurs'),
+                where('role', '==', role),
+                orderBy('createdAt', 'desc')
+            );
+        } else {
+            q = query(
+                collection(db, 'utilisateurs'),
+                orderBy('createdAt', 'desc')
+            );
+        }
+        const snapshot = await getDocs(q);
+        return snapshot.docs.map(doc => doc.data() as UserProfile);
+    },
+
+    // --- Fonctions Permissions ---
+    peutModifierRecette(recette: Recette, userUid: string, userRole: UserRole): boolean {
+        // Admin peut tout modifier
+        if (userRole === 'admin') return true;
+        // L'auteur peut modifier sa recette
+        if (recette.auteurId === userUid) return true;
+        // Modérateur peut modifier (optionnel: selon vos règles)
+        if (userRole === 'moderateur') return true;
+        return false;
+    },
+
+    peutSupprimerRecette(recette: Recette, userUid: string, userRole: UserRole): boolean {
+        // Admin peut tout supprimer
+        if (userRole === 'admin') return true;
+        // L'auteur peut supprimer sa recette
+        if (recette.auteurId === userUid) return true;
+        // Modérateur peut supprimer (optionnel: selon vos règles)
+        if (userRole === 'moderateur') return true;
+        return false;
     },
 
     // --- Fonctions Recettes ---
