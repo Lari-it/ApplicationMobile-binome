@@ -55,6 +55,7 @@ export interface UserProfile {
   photoUrl?: string; // base64
   dateNaissance?: string; // ISO date string
   regionPreferee?: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
+  nombreRecettes?: number;
   createdAt: number;
   updatedAt: number;
 }

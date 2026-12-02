@@ -2,7 +2,7 @@
 import { initializeApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, type User as FirebaseUser } from "firebase/auth";
-import { getFirestore, collection, getDocs, getDoc, addDoc, doc, query, orderBy, where, updateDoc, deleteDoc, setDoc } from "firebase/firestore";
+import { getFirestore, collection, getDocs, getDoc, addDoc, doc, query, orderBy, where, updateDoc, deleteDoc, setDoc, runTransaction } from "firebase/firestore";
 import { getMessaging, getToken, onMessage, type Messaging } from "firebase/messaging";
 import type { Recette, NouvelleRecette, User, UserProfile, UserRole } from '@/types/recette';
 
@@ -64,28 +64,54 @@ export default {
         const userCredential = await createUserWithEmailAndPassword(auth, email, mdp);
         await updateProfile(userCredential.user, { displayName: nom });
 
-        // Créer le profil utilisateur dans Firestore (transactionnel)
-        const profile: UserProfile = {
-            uid: userCredential.user.uid,
-            nom,
-            email,
-            role: 'utilisateur',
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-        };
-        await setDoc(doc(db, 'utilisateurs', userCredential.user.uid), profile);
-
-        return firebaseUserToUser(userCredential.user, profile);
+        try {
+            // Créer le profil utilisateur dans Firestore (avec rollback si échec)
+            const profile: UserProfile = {
+                uid: userCredential.user.uid,
+                nom,
+                email,
+                role: 'utilisateur',
+                createdAt: Date.now(),
+                updatedAt: Date.now(),
+            };
+            await setDoc(doc(db, 'utilisateurs', userCredential.user.uid), profile);
+            return firebaseUserToUser(userCredential.user, profile);
+        } catch (e) {
+            // Rollback: supprimer l'utilisateur Auth si Firestore échoue
+            await userCredential.user.delete();
+            throw e;
+        }
     },
 
     async connexion(email: string, mdp: string): Promise<User> {
         const userCredential = await signInWithEmailAndPassword(auth, email, mdp);
 
-        // Charger le profil utilisateur depuis Firestore
-        const profileDoc = await getDoc(doc(db, 'utilisateurs', userCredential.user.uid));
-        const profile = profileDoc.exists() ? profileDoc.data() as UserProfile : undefined;
+        // Transaction: charger ou créer le profil utilisateur
+        const result = await runTransaction(db, async (transaction) => {
+            const userRef = doc(db, 'utilisateurs', userCredential.user.uid);
+            const userDoc = await transaction.get(userRef);
 
-        return firebaseUserToUser(userCredential.user, profile);
+            let profile: UserProfile;
+            if (userDoc.exists()) {
+                profile = userDoc.data() as UserProfile;
+            } else {
+                // Créer le profil s'il n'existe pas (cas d'utilisateur créé avant l'implémentation Firestore)
+                profile = {
+                    uid: userCredential.user.uid,
+                    nom: userCredential.user.displayName || '',
+                    email: userCredential.user.email || '',
+                    role: 'utilisateur',
+                    nombreRecettes: 0,
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                };
+                transaction.set(userRef, profile);
+            }
+
+            return profile;
+        });
+
+        return firebaseUserToUser(userCredential.user, result);
     },
 
     async deconnexion(): Promise<void> {
@@ -95,10 +121,35 @@ export default {
     onAuthStateChange(callback: (user: User | null) => void): () => void {
         return onAuthStateChanged(auth, async (firebaseUser) => {
             if (firebaseUser) {
-                // Charger le profil utilisateur depuis Firestore
-                const profileDoc = await getDoc(doc(db, 'utilisateurs', firebaseUser.uid));
-                const profile = profileDoc.exists() ? profileDoc.data() as UserProfile : undefined;
-                callback(firebaseUserToUser(firebaseUser, profile));
+                // Transaction: charger ou créer le profil utilisateur
+                try {
+                    const result = await runTransaction(db, async (transaction) => {
+                        const userRef = doc(db, 'utilisateurs', firebaseUser.uid);
+                        const userDoc = await transaction.get(userRef);
+
+                        let profile: UserProfile;
+                        if (userDoc.exists()) {
+                            profile = userDoc.data() as UserProfile;
+                        } else {
+                            profile = {
+                                uid: firebaseUser.uid,
+                                nom: firebaseUser.displayName || '',
+                                email: firebaseUser.email || '',
+                                role: 'utilisateur',
+                                nombreRecettes: 0,
+                                createdAt: Date.now(),
+                                updatedAt: Date.now(),
+                            };
+                            transaction.set(userRef, profile);
+                        }
+
+                        return profile;
+                    });
+                    callback(firebaseUserToUser(firebaseUser, result));
+                } catch (e) {
+                    console.error('Erreur chargement profil:', e);
+                    callback(firebaseUserToUser(firebaseUser, undefined));
+                }
             } else {
                 callback(null);
             }
@@ -116,28 +167,47 @@ export default {
     },
 
     async mettreAJourProfil(uid: string, updates: Partial<UserProfile>, photo?: File): Promise<UserProfile> {
+        // Convertir la photo en base64 AVANT la transaction (lecture avant écriture)
         let photoUrl = updates.photoUrl;
-
-        // Convertir la photo en base64 si fournie
         if (photo) {
             photoUrl = await fileToBase64(photo);
         }
 
-        const profileData = {
-            ...updates,
-            photoUrl,
-            updatedAt: Date.now(),
-        };
+        // Transaction: mettre à jour le profil avec vérification d'existence
+        const result = await runTransaction(db, async (transaction) => {
+            const userRef = doc(db, 'utilisateurs', uid);
+            const userDoc = await transaction.get(userRef);
 
-        const docRef = doc(db, 'utilisateurs', uid);
-        await updateDoc(docRef, profileData);
+            if (!userDoc.exists()) {
+                throw new Error('Profil introuvable');
+            }
 
-        const updated = await getDoc(docRef);
-        return updated.data() as UserProfile;
+            const profileData = {
+                ...updates,
+                photoUrl,
+                updatedAt: Date.now(),
+            };
+
+            transaction.update(userRef, profileData);
+
+            return { ...userDoc.data() as UserProfile, ...profileData };
+        });
+
+        return result;
     },
 
     async supprimerProfil(uid: string): Promise<void> {
-        await deleteDoc(doc(db, 'utilisateurs', uid));
+        // Transaction: supprimer le profil avec vérification d'existence
+        await runTransaction(db, async (transaction) => {
+            const userRef = doc(db, 'utilisateurs', uid);
+            const userDoc = await transaction.get(userRef);
+
+            if (!userDoc.exists()) {
+                throw new Error('Profil introuvable');
+            }
+
+            transaction.delete(userRef);
+        });
     },
 
     async listerUtilisateurs(role?: UserRole): Promise<UserProfile[]> {
@@ -208,22 +278,114 @@ export default {
     },
 
     async ajouterRecette(recette: NouvelleRecette, image?: File): Promise<Recette> {
+        // Convertir l'image en base64 AVANT la transaction (lecture avant écriture)
         let imageUrl = '';
-
-        // Convertir l'image en base64 si fournie (évite Firebase Storage payant)
         if (image) {
             imageUrl = await fileToBase64(image);
         }
 
-        const recetteData = {
-            ...recette,
-            imageUrl,
-            createdAt: Date.now(),
-            auteurId: auth.currentUser?.uid || '',
-        };
+        const auteurId = auth.currentUser?.uid || '';
 
-        const docRef = await addDoc(collection(db, 'recettes'), recetteData);
-        return { id: docRef.id, ...recetteData } as Recette;
+        // Transaction: ajouter la recette ET mettre à jour le compteur de recettes de l'utilisateur
+        const result = await runTransaction(db, async (transaction) => {
+            // LIRE d'abord: obtenir le compteur actuel de l'utilisateur
+            const userRef = doc(db, 'utilisateurs', auteurId);
+            const userDoc = await transaction.get(userRef);
+
+            let nombreRecettes = 0;
+            if (userDoc.exists()) {
+                const userData = userDoc.data() as UserProfile;
+                nombreRecettes = userData.nombreRecettes || 0;
+            }
+
+            // ÉCRIRE ensuite: créer la recette
+            const recetteRef = doc(collection(db, 'recettes'));
+            const recetteData = {
+                ...recette,
+                imageUrl,
+                createdAt: Date.now(),
+                auteurId,
+            };
+            transaction.set(recetteRef, recetteData);
+
+            // ÉCRIRE: mettre à jour le compteur de recettes de l'utilisateur
+            if (userDoc.exists()) {
+                transaction.update(userRef, {
+                    nombreRecettes: nombreRecettes + 1,
+                    updatedAt: Date.now(),
+                });
+            }
+
+            return { id: recetteRef.id, ...recetteData };
+        });
+
+        return result as Recette;
+    },
+
+    async mettreAJourRecette(id: string, updates: Partial<Recette>, userUid: string, userRole: UserRole): Promise<Recette> {
+        // Transaction: mettre à jour la recette avec vérification d'auteur
+        const result = await runTransaction(db, async (transaction) => {
+            const recetteRef = doc(db, 'recettes', id);
+            const recetteDoc = await transaction.get(recetteRef);
+
+            if (!recetteDoc.exists()) {
+                throw new Error('Recette introuvable');
+            }
+
+            const recette = recetteDoc.data() as Recette;
+
+            // Vérifier les permissions
+            if (recette.auteurId !== userUid && userRole !== 'admin') {
+                throw new Error('Permission refusée');
+            }
+
+            transaction.update(recetteRef, updates);
+
+            return { ...recette, ...updates };
+        });
+
+        return result as Recette;
+    },
+
+    async supprimerRecette(id: string, userUid: string, userRole: UserRole): Promise<void> {
+        // Transaction: supprimer la recette ET décrémenter le compteur de l'utilisateur
+        await runTransaction(db, async (transaction) => {
+            // LIRE d'abord: obtenir la recette et le compteur utilisateur
+            const recetteRef = doc(db, 'recettes', id);
+            const recetteDoc = await transaction.get(recetteRef);
+
+            if (!recetteDoc.exists()) {
+                throw new Error('Recette introuvable');
+            }
+
+            const recette = recetteDoc.data() as Recette;
+
+            // Vérifier les permissions
+            if (recette.auteurId !== userUid && userRole !== 'admin') {
+                throw new Error('Permission refusée');
+            }
+
+            // LIRE: obtenir le compteur actuel de l'utilisateur
+            const userRef = doc(db, 'utilisateurs', recette.auteurId);
+            const userDoc = await transaction.get(userRef);
+
+            let nombreRecettes = 0;
+            if (userDoc.exists()) {
+                const userData = userDoc.data() as UserProfile;
+                nombreRecettes = userData.nombreRecettes || 0;
+            }
+
+            // ÉCRIRE ensuite: supprimer la recette
+            transaction.delete(recetteRef);
+
+            // ÉCRIRE: décrémenter le compteur de recettes de l'utilisateur
+            if (userDoc.exists()) {
+                transaction.update(userRef, {
+                    nombreRecettes: Math.max(0, nombreRecettes - 1),
+                    updatedAt: Date.now(),
+                });
+            }
+        });
     },
 
     // --- Fonctions Notifications ---
