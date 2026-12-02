@@ -21,7 +21,7 @@ export interface Recette {
   region: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
   description: string;
   ingredients: Ingredient[];
-  etapes: (string | Etape)[]; // Can be string or Etape for Bonus 6
+  etapes: string[];
   tempsMin: number;
   coutAr: number;
   imageUrl: string;
@@ -37,7 +37,7 @@ export interface NouvelleRecette {
   region: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
   description: string;
   ingredients: Ingredient[];
-  etapes: (string | Etape)[];
+  etapes: string[];
   tempsMin: number;
   coutAr: number;
   portions?: number;

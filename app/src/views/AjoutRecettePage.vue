@@ -304,7 +304,8 @@ function valider(): string[] {
     messages.push('Chaque ingrédient doit avoir un nom et une quantité.');
   }
 
-  if (f.etapes.filter(e => e.trim()).length === 0) {
+  const etapesRemplies = f.etapes.filter(e => e.trim());
+  if (etapesRemplies.length === 0) {
     messages.push('Ajoutez au moins une étape.');
   }
   if (!(f.tempsMin > 0)) {

@@ -1,6 +1,6 @@
 {
-  "appId": "mg.itu.recettes",
-  "appName": "Recettes Malgaches",
+  "appId": "com.recettes.malagasy",
+  "appName": "Recettes Malagasy",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
@@ -12,7 +12,11 @@
       "sound": "beep.wav"
     },
     "PushNotifications": {
-      "presentationOptions": ["badge", "sound", "alert"]
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
   }
 }

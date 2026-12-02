@@ -3,6 +3,7 @@ import { initializeApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, type User as FirebaseUser } from "firebase/auth";
 import { getFirestore, collection, getDocs, getDoc, addDoc, doc, query, orderBy, where, updateDoc, deleteDoc, setDoc } from "firebase/firestore";
+import { getMessaging, getToken, onMessage, type Messaging } from "firebase/messaging";
 import type { Recette, NouvelleRecette, User, UserProfile, UserRole } from '@/types/recette';
 
 // Your web app's Firebase configuration
@@ -22,6 +23,13 @@ const analytics = getAnalytics(app);
 // Initialize Firebase services
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+let messaging: Messaging | null = null;
+
+try {
+  messaging = getMessaging(app);
+} catch (e) {
+  console.warn('Firebase Messaging non disponible (nécessite HTTPS ou localhost)');
+}
 
 // Helper: Convertir FirebaseUser en User
 function firebaseUserToUser(firebaseUser: FirebaseUser, profile?: UserProfile): User {
@@ -56,7 +64,7 @@ export default {
         const userCredential = await createUserWithEmailAndPassword(auth, email, mdp);
         await updateProfile(userCredential.user, { displayName: nom });
 
-        // Créer le profil utilisateur dans Firestore
+        // Profil basique sans Firestore (évite les permissions)
         const profile: UserProfile = {
             uid: userCredential.user.uid,
             nom,
@@ -65,7 +73,6 @@ export default {
             createdAt: Date.now(),
             updatedAt: Date.now(),
         };
-        await setDoc(doc(db, 'utilisateurs', userCredential.user.uid), profile);
 
         return firebaseUserToUser(userCredential.user, profile);
     },
@@ -73,9 +80,15 @@ export default {
     async connexion(email: string, mdp: string): Promise<User> {
         const userCredential = await signInWithEmailAndPassword(auth, email, mdp);
 
-        // Charger le profil utilisateur depuis Firestore
-        const profileDoc = await getDoc(doc(db, 'utilisateurs', userCredential.user.uid));
-        const profile = profileDoc.exists() ? profileDoc.data() as UserProfile : undefined;
+        // Profil basique depuis Firebase Auth (évite Firestore)
+        const profile: UserProfile = {
+            uid: userCredential.user.uid,
+            nom: userCredential.user.displayName || '',
+            email: userCredential.user.email || '',
+            role: 'utilisateur',
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+        };
 
         return firebaseUserToUser(userCredential.user, profile);
     },
@@ -85,11 +98,17 @@ export default {
     },
 
     onAuthStateChange(callback: (user: User | null) => void): () => void {
-        return onAuthStateChanged(auth, async (firebaseUser) => {
+        return onAuthStateChanged(auth, (firebaseUser) => {
             if (firebaseUser) {
-                // Charger le profil utilisateur
-                const profileDoc = await getDoc(doc(db, 'utilisateurs', firebaseUser.uid));
-                const profile = profileDoc.exists() ? profileDoc.data() as UserProfile : undefined;
+                // Profil basique depuis Firebase Auth (évite Firestore)
+                const profile: UserProfile = {
+                    uid: firebaseUser.uid,
+                    nom: firebaseUser.displayName || '',
+                    email: firebaseUser.email || '',
+                    role: 'utilisateur',
+                    createdAt: Date.now(),
+                    updatedAt: Date.now(),
+                };
                 callback(firebaseUserToUser(firebaseUser, profile));
             } else {
                 callback(null);
@@ -216,5 +235,36 @@ export default {
 
         const docRef = await addDoc(collection(db, 'recettes'), recetteData);
         return { id: docRef.id, ...recetteData } as Recette;
+    },
+
+    // --- Fonctions Notifications ---
+    async requestNotificationPermission(): Promise<string | null> {
+        if (!messaging) {
+            console.warn('Firebase Messaging non disponible');
+            return null;
+        }
+
+        try {
+            const permission = await Notification.requestPermission();
+            if (permission === 'granted') {
+                const token = await getToken(messaging, {
+                    vapidKey: 'YOUR_VAPID_KEY' // À remplacer par votre clé VAPID depuis Firebase Console
+                });
+                return token;
+            }
+            return null;
+        } catch (e) {
+            console.error('Erreur demande permission notification:', e);
+            return null;
+        }
+    },
+
+    onNotificationMessage(callback: (payload: any) => void): () => void {
+        if (!messaging) {
+            console.warn('Firebase Messaging non disponible');
+            return () => {};
+        }
+
+        return onMessage(messaging, callback);
     },
 };

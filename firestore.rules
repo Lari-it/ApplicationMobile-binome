@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Règles pour la collection utilisateurs
+    match /utilisateurs/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Règles pour la collection recettes
+    match /recettes/{recetteId} {
+      // Lecture: tout le monde peut lire
+      allow read: if true;
+      
+      // Écriture: seulement l'auteur ou un admin
+      allow create: if request.auth != null;
+      allow update, delete: if request.auth != null && 
+        (resource.data.auteurId == request.auth.uid || 
+         get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data.role == 'admin');
+    }
+  }
+}

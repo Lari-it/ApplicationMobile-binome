@@ -3,6 +3,7 @@ import type { User } from '@/types/recette';
 import api from '@/services/api';
 
 const user = ref<User | null>(null);
+let unsubscribeAuth: (() => void) | null = null;
 
 export function useAuth() {
   const estConnecte = computed(() => user.value !== null);
@@ -27,11 +28,27 @@ export function useAuth() {
     api.setToken(null);
   }
 
+  function initAuth() {
+    if (unsubscribeAuth) return;
+    unsubscribeAuth = api.onAuthStateChange((u: User | null) => {
+      user.value = u;
+    });
+  }
+
+  function cleanupAuth() {
+    if (unsubscribeAuth) {
+      unsubscribeAuth();
+      unsubscribeAuth = null;
+    }
+  }
+
   return {
     user,
     estConnecte,
     connexion,
     inscription,
     deconnexion,
+    initAuth,
+    cleanupAuth,
   };
 }

@@ -72,7 +72,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import {
   IonPage, IonContent,
   IonButton, IonIcon, IonList, IonItem, IonLabel, IonText, IonSpinner,
@@ -84,12 +84,21 @@ import api from '@/services/api';
 import type { Recette } from '@/types/recette';
 import { useFavoris } from '@/composables/useFavoris';
 import { useI18n } from '@/composables/useI18n';
+import { useNotifications } from '@/composables/useNotifications';
 
 const ionRouter = useIonRouter();
-const { user, deconnexion } = useAuth();
+const { user, deconnexion, initAuth, cleanupAuth } = useAuth();
 const { t, lang, setLanguage } = useI18n();
 
 const { listeFavoris, charger: chargerFavoris } = useFavoris();
+const { permissionGranted, requestPermission } = useNotifications();
+
+onMounted(initAuth);
+onUnmounted(cleanupAuth);
+
+async function activerNotifications() {
+  await requestPermission();
+}
 
 const toutesRecettes = ref<Recette[]>([]);
 const mesRecettes = computed(() =>
