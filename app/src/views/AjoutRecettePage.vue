@@ -153,13 +153,14 @@ import {
 } from '@ionic/vue';
 import { addOutline, trashOutline, closeOutline, imageOutline } from 'ionicons/icons';
 import api from '@/services/api';
-import { notifierNouvelleRecette } from '@/utils/notif';
+import { useNotifications } from '@/composables/useNotifications';
 import type { NouvelleRecette } from '@/types/recette';
 
 const TAILLE_MAX = 3 * 1024 * 1024;
 const LARGEUR_MAX = 1080;
 
 const ionRouter = useIonRouter();
+const { notifyNewRecipe } = useNotifications();
 
 const regions = ['Merina', 'Betsileo', 'Sakalava', 'Antandroy', 'Betsimisaraka'] as const;
 
@@ -340,7 +341,7 @@ async function sauvegarder() {
 
     const image = imageFile.value ? await reduireImage(imageFile.value) : undefined;
     await api.ajouterRecette(recette, image);
-    await notifierNouvelleRecette(recette.nom);
+    await notifyNewRecipe(recette.nom);
 
     reinitialiser();
     ionRouter.navigate('/tabs/recettes', 'root', 'replace');

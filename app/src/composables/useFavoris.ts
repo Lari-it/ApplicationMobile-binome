@@ -1,5 +1,6 @@
 import { ref, computed, watch } from 'vue';
 import { useAuth } from './useAuth';
+import { useNotifications } from './useNotifications';
 import type { User } from '@/types/recette';
 
 const STORAGE_KEY_PREFIX = 'favoris_';
@@ -25,6 +26,7 @@ function sauvegarderFavoris(uid: string) {
 
 export function useFavoris() {
   const { user } = useAuth();
+  const { notifyFavoriteAdded } = useNotifications();
 
   // Charger les favoris quand l'utilisateur change
   function charger() {
@@ -46,13 +48,16 @@ export function useFavoris() {
   const estFavori = computed(() => (recetteId: string) => favoris.value.has(recetteId));
 
   // Ajouter/retirer des favoris
-  function toggleFavori(recetteId: string) {
+  function toggleFavori(recetteId: string, recetteNom?: string) {
     if (!user.value) return;
-    
+
     if (favoris.value.has(recetteId)) {
       favoris.value.delete(recetteId);
     } else {
       favoris.value.add(recetteId);
+      if (recetteNom) {
+        notifyFavoriteAdded(recetteNom);
+      }
     }
     sauvegarderFavoris(user.value.uid);
   }

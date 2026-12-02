@@ -22,6 +22,14 @@
         </ion-button>
       </div>
 
+      <!-- Notifications -->
+      <div class="lang-selector">
+        <ion-button size="small" fill="clear" @click="activerNotifications">
+          <ion-icon :icon="permissionGranted ? 'checkmark-circle' : 'notifications-outline'" slot="start" />
+          {{ permissionGranted ? 'Notifications activées' : 'Activer notifications' }}
+        </ion-button>
+      </div>
+
       <h3 class="kaly-section">Mes favoris ({{ mesFavoris.length }})</h3>
       <ion-list v-if="mesFavoris.length > 0" class="kaly-carte liste">
         <ion-item
@@ -78,7 +86,7 @@ import {
   IonButton, IonIcon, IonList, IonItem, IonLabel, IonText, IonSpinner,
   useIonRouter, onIonViewWillEnter
 } from '@ionic/vue';
-import { personCircleOutline, logOutOutline, heart, globeOutline } from 'ionicons/icons';
+import { personCircleOutline, logOutOutline, heart, globeOutline, notificationsOutline, checkmarkCircle } from 'ionicons/icons';
 import { useAuth } from '@/composables/useAuth';
 import api from '@/services/api';
 import type { Recette } from '@/types/recette';

@@ -32,7 +32,7 @@
                   <span class="cost">✳ {{ formatAr(recette.coutAr) }}</span>
                 </div>
               </div>
-              <button class="heart-btn" @click.stop="toggleFavori(recette.id)">
+              <button class="heart-btn" @click.stop="toggleFavori(recette.id, recette.nom)">
                 <ion-icon :icon="estFavori(recette.id) ? heart : heartOutline" />
               </button>
             </div>

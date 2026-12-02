@@ -64,7 +64,7 @@ export default {
         const userCredential = await createUserWithEmailAndPassword(auth, email, mdp);
         await updateProfile(userCredential.user, { displayName: nom });
 
-        // Profil basique sans Firestore (évite les permissions)
+        // Créer le profil utilisateur dans Firestore (transactionnel)
         const profile: UserProfile = {
             uid: userCredential.user.uid,
             nom,
@@ -73,6 +73,7 @@ export default {
             createdAt: Date.now(),
             updatedAt: Date.now(),
         };
+        await setDoc(doc(db, 'utilisateurs', userCredential.user.uid), profile);
 
         return firebaseUserToUser(userCredential.user, profile);
     },
@@ -80,15 +81,9 @@ export default {
     async connexion(email: string, mdp: string): Promise<User> {
         const userCredential = await signInWithEmailAndPassword(auth, email, mdp);
 
-        // Profil basique depuis Firebase Auth (évite Firestore)
-        const profile: UserProfile = {
-            uid: userCredential.user.uid,
-            nom: userCredential.user.displayName || '',
-            email: userCredential.user.email || '',
-            role: 'utilisateur',
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-        };
+        // Charger le profil utilisateur depuis Firestore
+        const profileDoc = await getDoc(doc(db, 'utilisateurs', userCredential.user.uid));
+        const profile = profileDoc.exists() ? profileDoc.data() as UserProfile : undefined;
 
         return firebaseUserToUser(userCredential.user, profile);
     },
@@ -98,17 +93,11 @@ export default {
     },
 
     onAuthStateChange(callback: (user: User | null) => void): () => void {
-        return onAuthStateChanged(auth, (firebaseUser) => {
+        return onAuthStateChanged(auth, async (firebaseUser) => {
             if (firebaseUser) {
-                // Profil basique depuis Firebase Auth (évite Firestore)
-                const profile: UserProfile = {
-                    uid: firebaseUser.uid,
-                    nom: firebaseUser.displayName || '',
-                    email: firebaseUser.email || '',
-                    role: 'utilisateur',
-                    createdAt: Date.now(),
-                    updatedAt: Date.now(),
-                };
+                // Charger le profil utilisateur depuis Firestore
+                const profileDoc = await getDoc(doc(db, 'utilisateurs', firebaseUser.uid));
+                const profile = profileDoc.exists() ? profileDoc.data() as UserProfile : undefined;
                 callback(firebaseUserToUser(firebaseUser, profile));
             } else {
                 callback(null);
@@ -248,7 +237,7 @@ export default {
             const permission = await Notification.requestPermission();
             if (permission === 'granted') {
                 const token = await getToken(messaging, {
-                    vapidKey: 'YOUR_VAPID_KEY' // À remplacer par votre clé VAPID depuis Firebase Console
+                    vapidKey: 'BEL_3odLrL16iANdotkTxisdjR2Ixb4ZDuIVZkubQj0MY7WKLMwnApjzNZR0PCZlxLeTP7VCNHL2omuoXGAVifo' // À remplacer par votre clé VAPID depuis Firebase Console
                 });
                 return token;
             }
