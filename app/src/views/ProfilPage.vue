@@ -14,6 +14,22 @@
         <p class="email">{{ user.email }}</p>
       </div>
 
+      <!-- Sélecteur de langue (intégré sans changer le design) -->
+      <div class="lang-selector">
+        <ion-button size="small" fill="clear" @click="toggleLang">
+          <ion-icon :icon="globeOutline" slot="start" />
+          {{ lang === 'fr' ? 'Français' : 'Malagasy' }}
+        </ion-button>
+      </div>
+
+      <!-- Notifications -->
+      <div class="lang-selector">
+        <ion-button size="small" fill="clear" @click="activerNotifications">
+          <ion-icon :icon="permissionGranted ? 'checkmark-circle' : 'notifications-outline'" slot="start" />
+          {{ permissionGranted ? 'Notifications activées' : 'Activer notifications' }}
+        </ion-button>
+      </div>
+
       <h3 class="kaly-section">Mes favoris ({{ mesFavoris.length }})</h3>
       <ion-list v-if="mesFavoris.length > 0" class="kaly-carte liste">
         <ion-item
@@ -23,7 +39,7 @@
           button
         >
           <ion-icon slot="start" :icon="heart" color="danger" />
-          <ion-label>{{ recette.nom }}</ion-label>
+          <ion-label>{{ lang === 'mg' ? recette.nomMg : recette.nom }}</ion-label>
         </ion-item>
       </ion-list>
       <ion-text v-else color="medium">
@@ -42,7 +58,7 @@
           button
         >
           <ion-label>
-            <h2>{{ recette.nom }}</h2>
+            <h2>{{ lang === 'mg' ? recette.nomMg : recette.nom }}</h2>
             <p>{{ recette.region }} - {{ recette.tempsMin }} min</p>
           </ion-label>
         </ion-item>
@@ -64,22 +80,33 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import {
   IonPage, IonContent,
   IonButton, IonIcon, IonList, IonItem, IonLabel, IonText, IonSpinner,
   useIonRouter, onIonViewWillEnter
 } from '@ionic/vue';
-import { personCircleOutline, logOutOutline, heart } from 'ionicons/icons';
+import { personCircleOutline, logOutOutline, heart, globeOutline, notificationsOutline, checkmarkCircle } from 'ionicons/icons';
 import { useAuth } from '@/composables/useAuth';
 import api from '@/services/api';
 import type { Recette } from '@/types/recette';
 import { useFavoris } from '@/composables/useFavoris';
+import { useI18n } from '@/composables/useI18n';
+import { useNotifications } from '@/composables/useNotifications';
 
 const ionRouter = useIonRouter();
-const { user, deconnexion } = useAuth();
+const { user, deconnexion, initAuth, cleanupAuth } = useAuth();
+const { t, lang, setLanguage } = useI18n();
 
 const { listeFavoris, charger: chargerFavoris } = useFavoris();
+const { permissionGranted, requestPermission } = useNotifications();
+
+onMounted(initAuth);
+onUnmounted(cleanupAuth);
+
+async function activerNotifications() {
+  await requestPermission();
+}
 
 const toutesRecettes = ref<Recette[]>([]);
 const mesRecettes = computed(() =>
@@ -109,6 +136,10 @@ onIonViewWillEnter(chargerMesRecettes);
 function seDeconnecter() {
   deconnexion();
   ionRouter.navigate('/login', 'root', 'replace');
+}
+
+function toggleLang() {
+  setLanguage(lang.value === 'fr' ? 'mg' : 'fr');
 }
 </script>
 
@@ -161,5 +192,10 @@ function seDeconnecter() {
   margin: 0;
   color: #e8ddeb;
   font: 11px var(--kaly-font-mono);
+}
+
+.lang-selector {
+  text-align: center;
+  margin: 12px 0;
 }
 </style>

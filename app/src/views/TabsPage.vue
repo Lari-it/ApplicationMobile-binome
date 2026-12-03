@@ -10,6 +10,21 @@
           <ion-label>Accueil</ion-label>
         </ion-tab-button>
 
+        <ion-tab-button tab="voyage" href="/tabs/voyage">
+          <ion-icon :icon="airplaneOutline" />
+          <ion-label>Voyage</ion-label>
+        </ion-tab-button>
+
+        <ion-tab-button tab="calendrier" href="/tabs/calendrier">
+          <ion-icon :icon="calendarOutline" />
+          <ion-label>Fêtes</ion-label>
+        </ion-tab-button>
+
+        <ion-tab-button tab="galerie" href="/tabs/galerie">
+          <ion-icon :icon="imagesOutline" />
+          <ion-label>Galerie</ion-label>
+        </ion-tab-button>
+
         <ion-tab-button tab="ajouter" href="/tabs/ajouter" class="onglet-ajout">
           <span class="bouton-ajout">
             <ion-icon :icon="add" />
@@ -31,7 +46,7 @@ import {
   IonPage, IonTabs, IonRouterOutlet, IonTabBar,
   IonTabButton, IonIcon, IonLabel
 } from '@ionic/vue';
-import { homeOutline, add, happyOutline } from 'ionicons/icons';
+import { homeOutline, add, happyOutline, airplaneOutline, calendarOutline, imagesOutline } from 'ionicons/icons';
 </script>
 
 <style scoped>

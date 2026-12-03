@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from '@ionic/vue-router';
+import { createRouter, createWebHashHistory } from '@ionic/vue-router';
 import TabsPage from '@/views/TabsPage.vue';
 import { useAuth } from '@/composables/useAuth';
 
@@ -8,12 +8,17 @@ const routes = [
   { path: '/register', component: () => import('@/views/RegisterPage.vue') },
   { path: '/recette/:id', component: () => import('@/views/RecetteDetailPage.vue') },
   { path: '/cuisine/:id', component: () => import('@/views/ModeCuisinePage.vue') },
+  { path: '/galerie', component: () => import('@/views/GaleriePage.vue') },
+  { path: '/voyage', component: () => import('@/views/VoyageCulinairePage.vue') },
   {
     path: '/tabs/',
     component: TabsPage,
     children: [
       { path: '', redirect: '/tabs/recettes' },
       { path: 'recettes', component: () => import('@/views/RecettesPage.vue') },
+      { path: 'voyage', component: () => import('@/views/VoyageCulinairePage.vue') },
+      { path: 'calendrier', component: () => import('@/views/CalendrierFetesPage.vue') },
+      { path: 'galerie', component: () => import('@/views/GaleriePage.vue') },
       { path: 'ajouter', component: () => import('@/views/AjoutRecettePage.vue') },
       { path: 'profil', component: () => import('@/views/ProfilPage.vue') },
       { path: 'courses', component: () => import('@/views/ListeCoursesPage.vue') },
@@ -29,7 +34,7 @@ const routes = [
 ];
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: createWebHashHistory(import.meta.env.BASE_URL),
   routes,
 });
 

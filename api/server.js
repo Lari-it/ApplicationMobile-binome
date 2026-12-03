@@ -16,7 +16,10 @@ const app = express();
 const PORT = 3000;
 
 // Middleware
-app.use(cors());
+app.use(cors({
+  origin: ['http://localhost:8100', 'http://10.27.149.254:8100', 'http://0.0.0.0:8100', 'capacitor://localhost', 'http://localhost'],
+  credentials: true
+}));
 app.use(express.json());
 
 // Servir les images uploadées statiquement

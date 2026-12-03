@@ -86,8 +86,7 @@ const totalEtapes = computed(() => recette.value?.etapes.length || 0);
 
 const etapeContenu = computed(() => {
   if (!recette.value) return '';
-  const etape = recette.value.etapes[etapeActuelle.value];
-  return typeof etape === 'string' ? etape : etape.description;
+  return recette.value.etapes[etapeActuelle.value] || '';
 });
 
 async function charger() {
@@ -97,12 +96,7 @@ async function charger() {
 }
 
 function initialiserTimer() {
-  const etape = recette.value?.etapes[etapeActuelle.value];
-  if (etape && typeof etape !== 'string' && etape.dureeMin) {
-    dureeRestante.value = etape.dureeMin * 60;
-  } else {
-    dureeRestante.value = null;
-  }
+  dureeRestante.value = null;
   timerActif.value = false;
   clearInterval(timerInterval);
 }

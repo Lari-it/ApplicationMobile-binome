@@ -21,7 +21,7 @@ export interface Recette {
   region: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
   description: string;
   ingredients: Ingredient[];
-  etapes: (string | Etape)[]; // Can be string or Etape for Bonus 6
+  etapes: string[];
   tempsMin: number;
   coutAr: number;
   imageUrl: string;
@@ -44,9 +44,26 @@ export interface NouvelleRecette {
   fetes?: string[];
 }
 
+export type UserRole = 'admin' | 'moderateur' | 'utilisateur';
+
+export interface UserProfile {
+  uid: string;
+  nom: string;
+  email: string;
+  role: UserRole;
+  bio?: string;
+  photoUrl?: string; // base64
+  dateNaissance?: string; // ISO date string
+  regionPreferee?: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
+  nombreRecettes?: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface User {
   uid: string;
   nom: string;
   email: string;
   token: string;
+  role?: UserRole;
 }

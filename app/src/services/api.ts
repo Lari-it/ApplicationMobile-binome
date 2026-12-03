@@ -3,7 +3,8 @@
 - Les pages n'utilisent jamais fetch() directement.
  */
 import type { Categorie, Commande, NouvelleCommande, Plat } from '@/types/gargote';
-import type { Recette, NouvelleRecette, User } from '@/types/recette';
+import type { Recette, NouvelleRecette, User, UserProfile, UserRole } from '@/types/recette';
+import firebaseService from './firebase';
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -93,55 +94,36 @@ export default {
   // --- Fonctions Authentification ---
   setToken(token: string | null): void {
     authToken = token;
+    firebaseService.setToken(token);
   },
 
   inscription(nom: string, email: string, mdp: string): Promise<User> {
-    return requete<User>('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ nom, email, mdp }),
-    });
+    return firebaseService.inscription(nom, email, mdp);
   },
 
   connexion(email: string, mdp: string): Promise<User> {
-    return requete<User>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, mdp }),
-    });
+    return firebaseService.connexion(email, mdp);
   },
 
   deconnexion(): Promise<void> {
-    // Pour l'API Express, la déconnexion est locale
-    return Promise.resolve();
+    authToken = null;
+    return firebaseService.deconnexion();
+  },
+
+  onAuthStateChange(callback: (user: User | null) => void): () => void {
+    return firebaseService.onAuthStateChange(callback);
   },
 
   // --- Fonctions Recettes ---
   listeRecettes(region?: string): Promise<Recette[]> {
-    const query = region ? `?region=${encodeURIComponent(region)}` : '';
-    return requete<Recette[]>(`/recettes${query}`);
+    return firebaseService.listeRecettes(region);
   },
 
   recetteParId(id: string): Promise<Recette> {
-    return requete<Recette>(`/recettes/${id}`);
+    return firebaseService.recetteParId(id);
   },
 
   ajouterRecette(recette: NouvelleRecette, image?: File): Promise<Recette> {
-    const formData = new FormData();
-    formData.append('nom', recette.nom);
-    formData.append('nomMg', recette.nomMg);
-    formData.append('region', recette.region);
-    formData.append('description', recette.description);
-    formData.append('ingredients', JSON.stringify(recette.ingredients));
-    formData.append('etapes', JSON.stringify(recette.etapes));
-    formData.append('tempsMin', String(recette.tempsMin));
-    formData.append('coutAr', String(recette.coutAr));
-    
-    if (image) {
-      formData.append('image', image);
-    }
-
-    return requete<Recette>('/recettes', {
-      method: 'POST',
-      body: formData,
-    });
+    return firebaseService.ajouterRecette(recette, image);
   },
 };
