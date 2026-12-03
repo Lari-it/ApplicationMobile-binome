@@ -1,8 +1,9 @@
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import type { User } from '@/types/recette';
 import api from '@/services/api';
 
 const user = ref<User | null>(null);
+let unsubscribeAuth: (() => void) | null = null;
 
 export function useAuth() {
   const estConnecte = computed(() => user.value !== null);
@@ -10,41 +11,36 @@ export function useAuth() {
   async function connexion(email: string, mdp: string): Promise<User> {
     const u = await api.connexion(email, mdp);
     user.value = u;
+    api.setToken(u.token);
     return u;
   }
 
   async function inscription(nom: string, email: string, mdp: string): Promise<User> {
     const u = await api.inscription(nom, email, mdp);
     user.value = u;
+    api.setToken(u.token);
     return u;
   }
 
   async function deconnexion(): Promise<void> {
     await api.deconnexion();
     user.value = null;
+    api.setToken(null);
   }
 
-  // Utiliser onAuthStateChange si disponible (Firebase), sinon charger depuis localStorage
-  onMounted(() => {
-    if ('onAuthStateChange' in api) {
-      const unsubscribe = (api as any).onAuthStateChange((u: User | null) => {
-        user.value = u;
-      });
-      return unsubscribe;
-    } else {
-      // Fallback pour API Express
-      const STORAGE_KEY = 'auth_user';
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        try {
-          user.value = JSON.parse(stored);
-          api.setToken(user.value?.token || null);
-        } catch {
-          localStorage.removeItem(STORAGE_KEY);
-        }
-      }
+  function initAuth() {
+    if (unsubscribeAuth) return;
+    unsubscribeAuth = api.onAuthStateChange((u: User | null) => {
+      user.value = u;
+    });
+  }
+
+  function cleanupAuth() {
+    if (unsubscribeAuth) {
+      unsubscribeAuth();
+      unsubscribeAuth = null;
     }
-  });
+  }
 
   return {
     user,
@@ -52,5 +48,7 @@ export function useAuth() {
     connexion,
     inscription,
     deconnexion,
+    initAuth,
+    cleanupAuth,
   };
 }

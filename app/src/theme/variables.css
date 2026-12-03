@@ -313,3 +313,13 @@ ion-toast.kaly-toast {
   color: var(--kaly-red-dark);
   font-size: 13px;
 }
+
+/* Force l'affichage mobile sur desktop */
+@media (min-width: 768px) {
+  ion-app {
+    max-width: 480px;
+    margin: 0 auto;
+    border: 1px solid var(--kaly-line);
+    min-height: 100vh;
+  }
+}

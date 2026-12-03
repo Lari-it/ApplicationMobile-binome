@@ -24,7 +24,7 @@
           <button class="close" aria-label="Retour" @click="retour">
             <ion-icon :icon="arrowBack" />
           </button>
-          <button class="close coeur" aria-label="Favori" @click="toggleFavori(recette.id)">
+          <button class="close coeur" aria-label="Favori" @click="toggleFavori(recette.id, recette.nom)">
             <ion-icon :icon="estFavori(recette.id) ? heart : heartOutline" />
           </button>
         </div>
@@ -72,7 +72,7 @@
           <div>{{ typeof etape === 'string' ? etape : etape.description }}</div>
         </div>
 
-        <ion-button expand="block" class="kaly-btn favori" @click="toggleFavori(recette.id)">
+        <ion-button expand="block" class="kaly-btn favori" @click="toggleFavori(recette.id, recette.nom)">
           {{ estFavori(recette.id) ? '♥ Enregistrée dans mes favoris' : '♡ Ajouter à mes favoris' }}
         </ion-button>
       </div>

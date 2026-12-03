@@ -1,12 +1,15 @@
 <template>
   <ion-page>
-    <ion-content>
-      <div class="kaly-entete">
-        <div class="kaly-brand"><span class="kaly-brand-mark">✳</span>KALY!</div>
-        <div class="kaly-kicker">Cuisine créative</div>
-        <h2 class="kaly-titre">Qu'est-ce que<br /><span class="souligne">je cuisine ?</span></h2>
-      </div>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-buttons slot="start">
+          <ion-back-button default-href="/tabs/recettes" :text="t('common.back')" />
+        </ion-buttons>
+        <ion-title>{{ t('recettes.cooking_question') }}</ion-title>
+      </ion-toolbar>
+    </ion-header>
 
+    <ion-content class="ion-padding">
       <div class="instruction ion-margin-bottom">
         <p>{{ t('recettes.select_ingredients') }}</p>
       </div>
@@ -19,16 +22,15 @@
           :outline="!selection.includes(ing)"
           :color="selection.includes(ing) ? 'primary' : undefined"
           @click="toggleSelection(ing)"
-          class="kaly-chip"
         >
           <ion-label>{{ ing }}</ion-label>
         </ion-chip>
       </div>
 
       <div class="results-section ion-margin-top">
-        <h3 class="kaly-section">{{ t('recettes.results') }} ({{ recettesClassees.length }})</h3>
+        <h3>{{ t('recettes.results') }} ({{ recettesClassees.length }})</h3>
         
-        <ion-list v-if="recettesClassees.length > 0" class="kaly-carte liste">
+        <ion-list v-if="recettesClassees.length > 0">
           <ion-item v-for="res in recettesClassees" :key="res.recette.id" :router-link="`/recette/${res.recette.id}`" button>
             <ion-thumbnail slot="start">
               <img v-if="res.recette.imageUrl" :src="`${BASE_URL}${res.recette.imageUrl}`" />
@@ -37,15 +39,15 @@
             <ion-label>
               <h2>{{ lang === 'mg' ? res.recette.nomMg : res.recette.nom }}</h2>
               <p>{{ res.correspondances }} / {{ res.recette.ingredients.length }} {{ t('recettes.owned_ingredients') }}</p>
-              <p v-if="res.manquants.length > 0" class="manquants">
+              <p v-if="res.manquants.length > 0" color="danger" class="manquants">
                 {{ t('recettes.missing') }} : {{ res.manquants.join(', ') }}
               </p>
-              <p v-else class="complet">{{ t('recettes.all_owned') }}</p>
+              <p v-else color="success" class="complet">{{ t('recettes.all_owned') }}</p>
             </ion-label>
           </ion-item>
         </ion-list>
         
-        <div v-else-if="selection.length > 0" class="kaly-vide">
+        <div v-else-if="selection.length > 0" class="ion-text-center ion-padding">
           <p>{{ t('recettes.no_results') }}</p>
         </div>
       </div>
@@ -56,8 +58,8 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import {
-  IonPage, IonContent,
-  IonList, IonItem, IonLabel,
+  IonPage, IonHeader, IonToolbar, IonTitle, IonContent,
+  IonList, IonItem, IonLabel, IonButtons, IonBackButton,
   IonThumbnail, IonIcon, IonChip
 } from '@ionic/vue';
 import { restaurantOutline } from 'ionicons/icons';
@@ -108,6 +110,13 @@ function toggleSelection(ing: string) {
   }
 }
 
+function getImageUrl(recette: Recette): string {
+  if (recette.imageUrl.startsWith('data:')) {
+    return recette.imageUrl;
+  }
+  return `${BASE_URL}${recette.imageUrl}`;
+}
+
 async function charger() {
   try {
     toutesRecettes.value = await api.listeRecettes();
@@ -123,38 +132,19 @@ onMounted(charger);
 .ingredients-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-}
-
-.kaly-chip {
-  border: 1.3px solid var(--kaly-ink);
-  border-radius: 30px;
-  padding: 8px 13px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--kaly-ink);
-}
-
-.kaly-chip ion-label {
-  font: inherit;
+  gap: 4px;
 }
 
 .manquants {
   font-size: 0.8em;
-  color: var(--kaly-red-dark);
+  color: var(--ion-color-danger);
   font-style: italic;
 }
 
 .complet {
   font-size: 0.8em;
-  color: var(--kaly-green);
+  color: var(--ion-color-success);
   font-weight: bold;
-}
-
-.liste {
-  overflow: hidden;
-  padding: 0;
 }
 
 .placeholder-thumb {
@@ -163,12 +153,7 @@ onMounted(charger);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--kaly-blue);
-  border-radius: 8px;
-}
-
-.placeholder-thumb ion-icon {
-  font-size: 32px;
-  color: rgba(32, 29, 36, 0.4);
+  background: #eee;
+  border-radius: 4px;
 }
 </style>

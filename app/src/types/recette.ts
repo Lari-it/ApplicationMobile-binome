@@ -38,11 +38,27 @@ export interface NouvelleRecette {
   region: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
   description: string;
   ingredients: Ingredient[];
-  etapes: string[];
+  etapes: (string | Etape)[];
   tempsMin: number;
   coutAr: number;
   portions?: number;
   fetes?: string[];
+}
+
+export type UserRole = 'admin' | 'moderateur' | 'utilisateur';
+
+export interface UserProfile {
+  uid: string;
+  nom: string;
+  email: string;
+  role: UserRole;
+  bio?: string;
+  photoUrl?: string; // base64
+  dateNaissance?: string; // ISO date string
+  regionPreferee?: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
+  nombreRecettes?: number;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface User {
@@ -52,17 +68,4 @@ export interface User {
   token: string;
   role?: UserRole;
   profile?: UserProfile;
-}
-
-export type UserRole = 'utilisateur' | 'admin' | 'moderateur';
-
-export interface UserProfile {
-  uid: string;
-  nom: string;
-  email: string;
-  role: UserRole;
-  photoUrl?: string;
-  nombreRecettes?: number;
-  createdAt: number;
-  updatedAt: number;
 }

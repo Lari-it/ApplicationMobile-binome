@@ -145,6 +145,7 @@ import api from '@/services/api';
 import { formatAr } from '@/utils/format';
 import type { Recette } from '@/types/recette';
 import { useFavoris } from '@/composables/useFavoris';
+import { useNotifications } from '@/composables/useNotifications';
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const ionRouter = useIonRouter();
@@ -155,6 +156,7 @@ const recherche = ref('');
 const rechercheOuverte = ref(false);
 const favorisSeulement = ref(false);
 const { estFavori, toggleFavori, listeFavoris, charger: chargerFavoris } = useFavoris();
+const { notifyRecipeOfDay } = useNotifications();
 const toutesRecettes = ref<Recette[]>([]);
 const chargement = ref(true);
 const erreur = ref<string | null>(null);
@@ -235,6 +237,12 @@ async function charger() {
   erreur.value = null;
   try {
     toutesRecettes.value = await api.listeRecettes();
+    // Notification recette du jour (une fois par session)
+    if (toutesRecettes.value.length > 0 && !sessionStorage.getItem('recipeOfDayShown')) {
+      const randomRecipe = toutesRecettes.value[Math.floor(Math.random() * toutesRecettes.value.length)];
+      notifyRecipeOfDay(randomRecipe.nom, randomRecipe.region);
+      sessionStorage.setItem('recipeOfDayShown', 'true');
+    }
   } catch (e: unknown) {
     erreur.value = 'Impossible de charger les recettes.';
     console.error(e);
