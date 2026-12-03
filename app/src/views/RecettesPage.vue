@@ -259,12 +259,6 @@ function aUneImage(recette: Recette): boolean {
   return !!recette.imageUrl && !imagesEnErreur.has(recette.id);
 }
 
-function toutVoir() {
-  regionChoisie.value = null;
-  favorisSeulement.value = false;
-  recherche.value = '';
-}
-
 function voirFavoris() {
   regionChoisie.value = null;
   favorisSeulement.value = true;
@@ -442,7 +436,7 @@ onIonViewWillEnter(() => {
   display: none;
 }
 
-.feature {
+.filter {
   white-space: nowrap;
   border: 1.3px solid var(--kaly-ink);
   border-radius: 30px;

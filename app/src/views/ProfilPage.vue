@@ -25,7 +25,7 @@
       <!-- Notifications -->
       <div class="lang-selector">
         <ion-button size="small" fill="clear" @click="activerNotifications">
-          <ion-icon :icon="permissionGranted ? 'checkmark-circle' : 'notifications-outline'" slot="start" />
+          <ion-icon :icon="permissionGranted ? checkmarkCircle : notificationsOutline" slot="start" />
           {{ permissionGranted ? 'Notifications activées' : 'Activer notifications' }}
         </ion-button>
       </div>

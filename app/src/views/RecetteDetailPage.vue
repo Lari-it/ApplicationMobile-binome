@@ -208,7 +208,7 @@ async function ajouterCourses() {
 
 function ouvrirModeCuisine() {
   if (!recette.value) return;
-  ionRouter.navigate(`/recette/${recette.value.id}/cuisine`, 'forward');
+  ionRouter.navigate(`/cuisine/${recette.value.id}`, 'forward');
 }
 
 const peutModifier = computed(() => {
