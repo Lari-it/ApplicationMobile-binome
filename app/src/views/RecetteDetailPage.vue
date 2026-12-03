@@ -17,6 +17,7 @@
             v-if="recette.imageUrl && !imageEnErreur"
             :src="`${BASE_URL}${recette.imageUrl}`"
             :alt="recette.nom"
+            loading="lazy"
             @error="imageEnErreur = true"
           />
           <ion-icon v-else :icon="restaurantOutline" class="photo-icone" />
@@ -37,6 +38,14 @@
           <span class="kaly-pastille">◷ {{ recette.tempsMin }} min</span>
           <span class="kaly-pastille">✳ {{ formatAr(recette.coutAr) }}</span>
           <span class="kaly-pastille">{{ recette.region }}</span>
+        </div>
+
+        <!-- Boutons admin pour modifier/supprimer -->
+        <div v-if="peutModifier" class="admin-actions">
+          <ion-button color="danger" fill="outline" size="small" @click="handleSupprimer">
+            <ion-icon slot="start" :icon="trashOutline" />
+            Supprimer
+          </ion-button>
         </div>
 
         <div class="titre-portions">
@@ -60,7 +69,7 @@
         <h3>On s’y met</h3>
         <div v-for="(etape, index) in recette.etapes" :key="index" class="step">
           <b>{{ index + 1 }}</b>
-          <div>{{ etape }}</div>
+          <div>{{ typeof etape === 'string' ? etape : etape.description }}</div>
         </div>
 
         <ion-button expand="block" class="kaly-btn favori" @click="toggleFavori(recette.id)">
@@ -72,21 +81,23 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   IonPage, IonContent, IonButton, IonSpinner,
   IonIcon, IonSelect, IonSelectOption, useIonRouter
 } from '@ionic/vue';
-import { restaurantOutline, heart, heartOutline, arrowBack } from 'ionicons/icons';
+import { restaurantOutline, heart, heartOutline, arrowBack, trashOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { formatAr, ajusterQuantite } from '@/utils/format';
 import type { Recette } from '@/types/recette';
 import { useFavoris } from '@/composables/useFavoris';
+import { useAuth } from '@/composables/useAuth';
 
 const route = useRoute();
 const ionRouter = useIonRouter();
 const { estFavori, toggleFavori } = useFavoris();
+const { user } = useAuth();
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 const recette = ref<Recette | null>(null);
@@ -98,6 +109,24 @@ const imageEnErreur = ref(false);
 const PORTIONS_BASE = 4;
 const choixPortions = [1, 2, 3, 4, 5, 6, 8, 10];
 const portions = ref(PORTIONS_BASE);
+
+const peutModifier = computed(() => {
+  if (!user.value || !recette.value) return false;
+  return user.value.role === 'admin' || user.value.uid === recette.value.auteurId;
+});
+
+async function handleSupprimer() {
+  if (!recette.value || !user.value) return;
+  if (!confirm(`Supprimer "${recette.value.nom}" ?`)) return;
+
+  try {
+    await api.supprimerRecette(recette.value.id, user.value.uid, user.value.role || 'utilisateur');
+    ionRouter.navigate('/tabs/recettes', 'back', 'replace');
+  } catch (e) {
+    console.error(e);
+    alert('Erreur lors de la suppression');
+  }
+}
 
 function retour() {
   if (ionRouter.canGoBack()) {
@@ -289,5 +318,11 @@ h3 {
 
 .favori {
   margin-top: 20px;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
 }
 </style>

@@ -29,6 +29,7 @@ export interface Recette {
   createdAt: number;
   portions?: number; // Bonus 4
   fetes?: string[];  // Bonus 10
+  nombreFavoris?: number;
 }
 
 export interface NouvelleRecette {
@@ -49,4 +50,19 @@ export interface User {
   nom: string;
   email: string;
   token: string;
+  role?: UserRole;
+  profile?: UserProfile;
+}
+
+export type UserRole = 'utilisateur' | 'admin' | 'moderateur';
+
+export interface UserProfile {
+  uid: string;
+  nom: string;
+  email: string;
+  role: UserRole;
+  photoUrl?: string;
+  nombreRecettes?: number;
+  createdAt: number;
+  updatedAt: number;
 }

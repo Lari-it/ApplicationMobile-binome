@@ -144,4 +144,10 @@ export default {
       body: formData,
     });
   },
+
+  supprimerRecette(id: string, userUid: string, userRole: string): Promise<void> {
+    return requete<void>(`/recettes/${id}`, {
+      method: 'DELETE',
+    });
+  },
 };
