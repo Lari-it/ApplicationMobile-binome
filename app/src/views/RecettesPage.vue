@@ -46,8 +46,29 @@
             class="filter"
             :class="{ active: favorisSeulement }"
             @click="favorisSeulement = !favorisSeulement"
-          >♡ Favoris</button>
+          >♡ {{ t('recettes.my_favorites') }}</button>
         </nav>
+
+        <div class="budget-filters">
+          <ion-chip 
+            :outline="budgetMax !== 10000" 
+            @click="budgetMax = budgetMax === 10000 ? null : 10000"
+          >
+            {{ t('recettes.budget_low') }}
+          </ion-chip>
+          <ion-chip 
+            :outline="budgetMin !== 10000 || budgetMax !== 20000" 
+            @click="toggleBudget(10000, 20000)"
+          >
+            {{ t('recettes.budget_medium') }}
+          </ion-chip>
+          <ion-chip 
+            :outline="budgetMin !== 20000" 
+            @click="budgetMin = budgetMin === 20000 ? null : 20000"
+          >
+            {{ t('recettes.budget_high') }}
+          </ion-chip>
+        </div>
 
         <div v-if="chargement" class="ion-text-center ion-padding">
           <ion-spinner />
@@ -137,7 +158,7 @@ import { ref, computed, reactive } from 'vue';
 import {
   IonPage, IonContent, IonButton, IonSpinner, IonIcon,
   IonRefresher, IonRefresherContent, onIonViewWillEnter,
-  useIonRouter, toastController
+  useIonRouter, toastController, IonChip
 } from '@ionic/vue';
 import type { RefresherCustomEvent } from '@ionic/vue';
 import { restaurantOutline, heart, heartOutline, searchOutline, happyOutline } from 'ionicons/icons';
@@ -146,15 +167,20 @@ import { formatAr } from '@/utils/format';
 import type { Recette } from '@/types/recette';
 import { useFavoris } from '@/composables/useFavoris';
 import { useNotifications } from '@/composables/useNotifications';
+import { useI18n } from '@/composables/useI18n';
 
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const ionRouter = useIonRouter();
+const { t } = useI18n();
 
 const regions = ['Merina', 'Betsileo', 'Sakalava', 'Antandroy', 'Betsimisaraka'] as const;
 const regionChoisie = ref<string | null>(null);
 const recherche = ref('');
 const rechercheOuverte = ref(false);
 const favorisSeulement = ref(false);
+const budgetMin = ref<number | null>(null);
+const budgetMax = ref<number | null>(null);
+
 const { estFavori, toggleFavori, listeFavoris, charger: chargerFavoris } = useFavoris();
 const { notifyRecipeOfDay } = useNotifications();
 const toutesRecettes = ref<Recette[]>([]);
@@ -162,7 +188,26 @@ const chargement = ref(true);
 const erreur = ref<string | null>(null);
 const imagesEnErreur = reactive(new Set<string>());
 
+function toggleBudget(min: number, max: number) {
+  if (budgetMin.value === min && budgetMax.value === max) {
+    budgetMin.value = null;
+    budgetMax.value = null;
+  } else {
+    budgetMin.value = min;
+    budgetMax.value = max;
+  }
+}
+
+function toutVoir() {
+  regionChoisie.value = null;
+  favorisSeulement.value = false;
+  recherche.value = '';
+  budgetMin.value = null;
+  budgetMax.value = null;
+}
+
 function normaliser(texte: string): string {
+  if (!texte) return '';
   return texte
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -178,6 +223,14 @@ const recettes = computed(() => {
 
   if (favorisSeulement.value) {
     liste = liste.filter(r => listeFavoris.value.includes(r.id));
+  }
+
+  if (budgetMin.value !== null) {
+    liste = liste.filter(r => r.coutAr >= (budgetMin.value as number));
+  }
+
+  if (budgetMax.value !== null) {
+    liste = liste.filter(r => r.coutAr <= (budgetMax.value as number));
   }
 
   if (recherche.value.trim()) {
@@ -378,7 +431,18 @@ onIonViewWillEnter(() => {
   display: none;
 }
 
-.filter {
+.budget-filters {
+  padding: 0 10px 15px;
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+}
+
+.budget-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.feature {
   white-space: nowrap;
   border: 1.3px solid var(--kaly-ink);
   border-radius: 30px;

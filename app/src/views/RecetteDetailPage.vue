@@ -44,36 +44,84 @@
         <div v-if="peutModifier" class="admin-actions">
           <ion-button color="danger" fill="outline" size="small" @click="handleSupprimer">
             <ion-icon slot="start" :icon="trashOutline" />
-            Supprimer
+            {{ t('common.delete') }}
+          </ion-button>
+        </div>
+
+        <div class="bonus-actions ion-margin-bottom">
+          <ion-button expand="block" color="success" class="kaly-btn" @click="ouvrirModeCuisine">
+            <ion-icon slot="start" :icon="restaurantOutline" />
+            {{ t('details.cook_mode') }}
+          </ion-button>
+          
+          <ion-button expand="block" fill="outline" class="kaly-btn-contour" @click="ajouterCourses">
+            <ion-icon slot="start" :icon="cartOutline" />
+            {{ t('details.add_to_list') }}
+          </ion-button>
+
+          <ion-button 
+            expand="block" 
+            :fill="étranger ? 'solid' : 'outline'" 
+            class="kaly-btn-contour" 
+            @click="étranger = !étranger"
+          >
+            <ion-icon slot="start" :icon="airplaneOutline" />
+            {{ t('details.abroad_mode') }}
           </ion-button>
         </div>
 
         <div class="titre-portions">
-          <h3>Dans le panier</h3>
+          <h3>{{ t('details.portions') }}</h3>
           <ion-select
             v-model="portions"
             interface="popover"
             class="portions"
-            aria-label="Portions"
+            :aria-label="t('details.portions')"
           >
             <ion-select-option v-for="n in choixPortions" :key="n" :value="n">
               {{ n }} pers.
             </ion-select-option>
           </ion-select>
         </div>
-        <div v-for="(ing, index) in recette.ingredients" :key="index" class="ingredient">
-          <label><input type="checkbox" />{{ ing.nom }}</label>
-          <em>{{ ajusterQuantite(ing.quantite, portions / PORTIONS_BASE) }}</em>
+        
+        <div v-if="étranger" class="substitute-info ion-margin-bottom">
+          <p><strong>{{ t('details.substitutes') }} :</strong></p>
+          <ul>
+            <li v-for="(ing, idx) in recette.ingredients" :key="idx" v-show="ing.substituts">
+              {{ ing.nom }} : {{ lang === 'mg' && ing.substitutsMg ? ing.substitutsMg : ing.substituts }}
+            </li>
+          </ul>
         </div>
 
-        <h3>On s’y met</h3>
+        <div v-for="(ing, index) in recette.ingredients" :key="index" class="ingredient">
+          <label><input type="checkbox" />{{ lang === 'mg' && ing.nomMg ? ing.nomMg : ing.nom }}</label>
+          <em>{{ formatQuantite(ing, portions / (recette.portions || PORTIONS_BASE)) }}</em>
+        </div>
+
+        <div class="equivalence-table ion-margin-top ion-margin-bottom">
+          <button class="toggle-equiv" @click="equivOuverte = !equivOuverte">
+            {{ equivOuverte ? 'Fermer les équivalences' : 'Tableau des équivalences' }}
+          </button>
+          <div v-if="equivOuverte" class="equiv-content">
+            <p>1 kapoaka ≈ 300g (riz) / 200g (farine)</p>
+            <p>1 cuillère à soupe ≈ 15ml / 15g</p>
+            <p>1 verre ≈ 200ml</p>
+          </div>
+        </div>
+
+        <h3>{{ t('details.steps') }}</h3>
         <div v-for="(etape, index) in recette.etapes" :key="index" class="step">
           <b>{{ index + 1 }}</b>
-          <div>{{ typeof etape === 'string' ? etape : etape.description }}</div>
+          <div>
+            {{ typeof etape === 'string' ? etape : (lang === 'mg' && etape.descriptionMg ? etape.descriptionMg : etape.description) }}
+            <ion-badge v-if="typeof etape !== 'string' && etape.dureeMin" color="medium" mode="ios" class="ion-margin-start">
+              {{ etape.dureeMin }} min
+            </ion-badge>
+          </div>
         </div>
 
         <ion-button expand="block" class="kaly-btn favori" @click="toggleFavori(recette.id, recette.nom)">
-          {{ estFavori(recette.id) ? '♥ Enregistrée dans mes favoris' : '♡ Ajouter à mes favoris' }}
+          {{ estFavori(recette.id) ? '♥ ' + t('recettes.my_favorites') : '♡ ' + t('recettes.my_favorites') }}
         </ion-button>
       </div>
     </ion-content>
@@ -85,30 +133,83 @@ import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   IonPage, IonContent, IonButton, IonSpinner,
-  IonIcon, IonSelect, IonSelectOption, useIonRouter
+  IonIcon, IonSelect, IonSelectOption, useIonRouter, IonBadge, toastController
 } from '@ionic/vue';
-import { restaurantOutline, heart, heartOutline, arrowBack, trashOutline } from 'ionicons/icons';
+import { restaurantOutline, heart, heartOutline, arrowBack, trashOutline, cartOutline, airplaneOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { formatAr, ajusterQuantite } from '@/utils/format';
-import type { Recette } from '@/types/recette';
+import type { Recette, Ingredient } from '@/types/recette';
 import { useFavoris } from '@/composables/useFavoris';
 import { useAuth } from '@/composables/useAuth';
+import { useI18n } from '@/composables/useI18n';
+import { useCourses } from '@/composables/useCourses';
 
 const route = useRoute();
 const ionRouter = useIonRouter();
+const { t, lang } = useI18n();
 const { estFavori, toggleFavori } = useFavoris();
 const { user } = useAuth();
+const { ajouterIngredients } = useCourses();
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 const recette = ref<Recette | null>(null);
 const chargement = ref(true);
 const erreur = ref<string | null>(null);
 const imageEnErreur = ref(false);
+const étranger = ref(false);
+const equivOuverte = ref(false);
 
-// les quantites de base sont prevues pour 4 personnes
 const PORTIONS_BASE = 4;
-const choixPortions = [1, 2, 3, 4, 5, 6, 8, 10];
+const choixPortions = [1, 2, 3, 4, 5, 6, 8, 10, 20];
 const portions = ref(PORTIONS_BASE);
+
+function formatQuantite(ing: Ingredient, facteur: number): string {
+  if (ing.quantiteNum) {
+    const total = ing.quantiteNum * facteur;
+    const valeur = total < 1 ? total.toFixed(2) : Math.round(total * 10) / 10;
+    
+    if (ing.unite) {
+      let unite = ing.unite;
+      if (total > 1) {
+        if (unite === 'cuillère à soupe') unite = t('units.plural_cuillère_soupe');
+        else if (unite === 'cuillère à café') unite = t('units.plural_cuillère_café');
+        else if (unite === 'verre') unite = t('units.plural_verre');
+        else if (unite === 'pièce') unite = t('units.plural_pièce');
+      } else {
+        unite = t(`units.${unite}`);
+      }
+      return `${valeur} ${unite}`;
+    }
+    return String(valeur);
+  }
+  return ajusterQuantite(ing.quantite, facteur);
+}
+
+async function ajouterCourses() {
+  if (!recette.value) return;
+  const facteur = portions.value / (recette.value.portions || PORTIONS_BASE);
+  
+  const ingsAjustes = recette.value.ingredients.map(ing => ({
+    ...ing,
+    quantiteNum: ing.quantiteNum ? ing.quantiteNum * facteur : undefined,
+    quantite: formatQuantite(ing, facteur)
+  }));
+
+  ajouterIngredients(ingsAjustes, recette.value.nom);
+  
+  const toast = await toastController.create({
+    message: t('common.success'),
+    duration: 2000,
+    position: 'bottom',
+    color: 'success'
+  });
+  await toast.present();
+}
+
+function ouvrirModeCuisine() {
+  if (!recette.value) return;
+  ionRouter.navigate(`/recette/${recette.value.id}/cuisine`, 'forward');
+}
 
 const peutModifier = computed(() => {
   if (!user.value || !recette.value) return false;
@@ -324,5 +425,44 @@ h3 {
   display: flex;
   gap: 10px;
   margin-bottom: 15px;
+}
+
+.bonus-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.substitute-info {
+  background: var(--kaly-yellow-light);
+  padding: 10px 15px;
+  border-radius: 12px;
+  border: 1px dashed var(--kaly-ink);
+  font-size: 12px;
+}
+
+.substitute-info ul {
+  margin: 5px 0 0;
+  padding-left: 20px;
+}
+
+.equivalence-table {
+  text-align: center;
+}
+
+.toggle-equiv {
+  font: 700 11px var(--kaly-font-mono);
+  color: var(--kaly-muted);
+  text-decoration: underline;
+  background: none;
+  border: none;
+}
+
+.equiv-content {
+  margin-top: 8px;
+  padding: 10px;
+  background: #f9f9f9;
+  border-radius: 8px;
+  font-size: 11px;
 }
 </style>

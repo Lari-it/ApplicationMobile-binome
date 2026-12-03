@@ -62,29 +62,43 @@
         class="kaly-champ ion-margin-bottom"
       />
 
-      <h3>Ingrédients</h3>
-      <div v-for="(ing, index) in form.ingredients" :key="index" class="ligne">
+      <h3>{{ t('details.ingredients') }}</h3>
+      <div v-for="(ing, index) in form.ingredients" :key="index" class="ligne-ing">
         <ion-input
           v-model="ing.nom"
-          label="Nom"
+          :label="t('common.name')"
           label-placement="floating"
           fill="outline"
           class="kaly-champ"
         />
-        <ion-input
-          v-model="ing.quantite"
-          label="Quantité"
-          label-placement="floating"
-          fill="outline"
-          class="kaly-champ"
-        />
+        <div class="quantite-ligne">
+          <ion-input
+            v-model.number="ing.quantiteNum"
+            type="number"
+            :label="t('recettes.quantity_num')"
+            label-placement="floating"
+            fill="outline"
+            class="kaly-champ"
+          />
+          <ion-select
+            v-model="ing.unite"
+            :label="t('recettes.unit')"
+            label-placement="floating"
+            fill="outline"
+            class="kaly-champ"
+          >
+            <ion-select-option v-for="u in unitesDisponibles" :key="u" :value="u">
+              {{ u }}
+            </ion-select-option>
+          </ion-select>
+        </div>
         <ion-button color="danger" fill="clear" @click="retirerIngredient(index)">
           <ion-icon slot="icon-only" :icon="trashOutline" />
         </ion-button>
       </div>
       <ion-button expand="block" class="kaly-btn-contour" @click="ajouterIngredient">
         <ion-icon slot="start" :icon="addOutline" />
-        Ingrédient
+        {{ t('recettes.add_ingredient') }}
       </ion-button>
 
       <h3>Étapes</h3>
@@ -154,6 +168,7 @@ import {
 import { addOutline, trashOutline, closeOutline, imageOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { useNotifications } from '@/composables/useNotifications';
+import { useI18n } from '@/composables/useI18n';
 import type { NouvelleRecette } from '@/types/recette';
 
 const TAILLE_MAX = 3 * 1024 * 1024;
@@ -161,8 +176,10 @@ const LARGEUR_MAX = 1080;
 
 const ionRouter = useIonRouter();
 const { notifyNewRecipe } = useNotifications();
+const { t } = useI18n();
 
 const regions = ['Merina', 'Betsileo', 'Sakalava', 'Antandroy', 'Betsimisaraka'] as const;
+const unitesDisponibles = ['g', 'kg', 'kapoaka', 'cuillère à soupe', 'cuillère à café', 'verre', 'pièce', 'L', 'ml', 'selon goût'];
 
 function formulaireVide(): NouvelleRecette {
   return {
@@ -170,10 +187,11 @@ function formulaireVide(): NouvelleRecette {
     nomMg: '',
     region: 'Merina',
     description: '',
-    ingredients: [{ nom: '', quantite: '' }],
+    ingredients: [{ nom: '', quantite: '', quantiteNum: 1, unite: 'pièce' }],
     etapes: [''],
     tempsMin: 0,
     coutAr: 0,
+    portions: 4,
   };
 }
 
@@ -379,6 +397,29 @@ h3 {
 
 .champ-fichier {
   display: none;
+}
+
+.ligne-ing {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: rgba(0,0,0,0.03);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  position: relative;
+}
+
+.quantite-ligne {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ligne-ing ion-button {
+  position: absolute;
+  top: -5px;
+  right: -5px;
 }
 
 .image-preview {
