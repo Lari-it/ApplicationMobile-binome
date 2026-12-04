@@ -176,6 +176,16 @@ import { useI18n } from '@/composables/useI18n';
 import { useAuth } from '@/composables/useAuth';
 import type { NouvelleRecette, Recette } from '@/types/recette';
 
+// Helper: Convertir un File en base64
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = (error) => reject(error);
+  });
+}
+
 const TAILLE_MAX = 3 * 1024 * 1024;
 const LARGEUR_MAX = 1080;
 
@@ -400,8 +410,8 @@ async function sauvegarder() {
         .filter(i => i.nom.trim() && i.quantiteNum)
         .map(i => ({ 
           nom: i.nom.trim(), 
-          quantite: i.quantiteNum.toString(),
-          quantiteNum: i.quantiteNum,
+          quantite: (i.quantiteNum || 0).toString(),
+          quantiteNum: i.quantiteNum || 0,
           unite: i.unite 
         })),
       etapes: form.value.etapes.map(e => {
@@ -416,14 +426,17 @@ async function sauvegarder() {
     if (modeEdition.value && recetteId.value && user.value) {
       // Mode édition : mettre à jour
       if (imageFile.value) {
-        recetteData.imageUrl = await reduireImage(imageFile.value);
+        const imageReduite = await reduireImage(imageFile.value);
+        recetteData.imageUrl = await fileToBase64(imageReduite);
       }
       await api.mettreAJourRecette(recetteId.value, recetteData, user.value.uid, user.value.role || 'utilisateur');
     } else {
       // Mode création : ajouter
       const image = imageFile.value ? await reduireImage(imageFile.value) : undefined;
       await api.ajouterRecette(recetteData as NouvelleRecette, image);
-      await notifyNewRecipe(recetteData.nom);
+      if (recetteData.nom) {
+        await notifyNewRecipe(recetteData.nom);
+      }
     }
 
     reinitialiser();
