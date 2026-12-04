@@ -4,7 +4,7 @@
       <div class="kaly-entete">
         <div class="kaly-brand"><span class="kaly-brand-mark">✳</span>KALY!</div>
         <div class="kaly-kicker">{{ modeEdition ? 'Modifier la recette' : 'Nouvelle recette' }}</div>
-        <h2 class="kaly-titre">{{ modeEdition ? 'Modifie ta<br /><span class="souligne">recette.</span>' : 'Partage ta<br /><span class="souligne">recette.</span>' }}</h2>
+        <h2 class="kaly-titre" v-html="titreHtml"></h2>
         <p class="kaly-sous-titre">{{ modeEdition ? 'Apporte tes modifications.' : 'Elle sera visible par toute la communauté.' }}</p>
       </div>
       <ion-input
@@ -162,7 +162,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import {
   IonPage, IonContent,
@@ -201,6 +201,12 @@ const unitesDisponibles = ['g', 'kg', 'kapoaka', 'cuillère à soupe', 'cuillèr
 
 const modeEdition = ref(false);
 const recetteId = ref<string | null>(null);
+
+const titreHtml = computed(() => {
+  return modeEdition.value 
+    ? 'Modifie ta<br /><span class="souligne">recette.</span>'
+    : 'Partage ta<br /><span class="souligne">recette.</span>';
+});
 
 function formulaireVide(): NouvelleRecette {
   return {
