@@ -319,10 +319,10 @@ function valider(): string[] {
     messages.push('La description doit contenir au moins 10 caractères.');
   }
 
-  const ingredientsRemplis = f.ingredients.filter(i => i.nom.trim() || i.quantite.trim());
+  const ingredientsRemplis = f.ingredients.filter(i => i.nom.trim() || i.quantiteNum);
   if (ingredientsRemplis.length === 0) {
     messages.push('Ajoutez au moins un ingrédient.');
-  } else if (ingredientsRemplis.some(i => !i.nom.trim() || !i.quantite.trim())) {
+  } else if (ingredientsRemplis.some(i => !i.nom.trim() || !i.quantiteNum)) {
     messages.push('Chaque ingrédient doit avoir un nom et une quantité.');
   }
 
@@ -356,8 +356,13 @@ async function sauvegarder() {
       region: form.value.region,
       description: form.value.description.trim(),
       ingredients: form.value.ingredients
-        .filter(i => i.nom.trim() && i.quantite.trim())
-        .map(i => ({ nom: i.nom.trim(), quantite: i.quantite.trim() })),
+        .filter(i => i.nom.trim() && i.quantiteNum)
+        .map(i => ({ 
+          nom: i.nom.trim(), 
+          quantite: i.quantiteNum.toString(),
+          quantiteNum: i.quantiteNum,
+          unite: i.unite 
+        })),
       etapes: form.value.etapes.map(e => {
         const texte = typeof e === 'string' ? e : e.description;
         return texte?.trim() || '';

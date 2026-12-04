@@ -173,7 +173,19 @@ const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 const ionRouter = useIonRouter();
 const { t } = useI18n();
 
-const regions = ['Merina', 'Betsileo', 'Sakalava', 'Antandroy', 'Betsimisaraka'] as const;
+const regionsParDefaut = ['Merina', 'Betsileo', 'Sakalava', 'Antandroy', 'Betsimisaraka'];
+const regions = computed(() => {
+  // Extraire toutes les régions uniques des recettes
+  const regionsUniques = new Set(toutesRecettes.value.map(r => r.region));
+  const regionsListe = Array.from(regionsUniques).sort();
+  // Ajouter les régions par défaut si elles ne sont pas présentes
+  regionsParDefaut.forEach(r => {
+    if (!regionsListe.includes(r)) {
+      regionsListe.push(r);
+    }
+  });
+  return regionsListe;
+});
 const regionChoisie = ref<string | null>(null);
 const recherche = ref('');
 const rechercheOuverte = ref(false);
