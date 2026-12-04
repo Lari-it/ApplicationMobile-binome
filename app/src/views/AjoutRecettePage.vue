@@ -3,9 +3,9 @@
     <ion-content class="ion-padding">
       <div class="kaly-entete">
         <div class="kaly-brand"><span class="kaly-brand-mark">✳</span>KALY!</div>
-        <div class="kaly-kicker">Nouvelle recette</div>
-        <h2 class="kaly-titre">Partage ta<br /><span class="souligne">recette.</span></h2>
-        <p class="kaly-sous-titre">Elle sera visible par toute la communauté.</p>
+        <div class="kaly-kicker">{{ modeEdition ? 'Modifier la recette' : 'Nouvelle recette' }}</div>
+        <h2 class="kaly-titre">{{ modeEdition ? 'Modifie ta<br /><span class="souligne">recette.</span>' : 'Partage ta<br /><span class="souligne">recette.</span>' }}</h2>
+        <p class="kaly-sous-titre">{{ modeEdition ? 'Apporte tes modifications.' : 'Elle sera visible par toute la communauté.' }}</p>
       </div>
       <ion-input
         v-model="form.nom"
@@ -155,14 +155,15 @@
         @click="sauvegarder"
       >
         <ion-spinner v-if="chargement" slot="start" />
-        {{ chargement ? 'Envoi...' : 'Publier' }}
+        {{ chargement ? 'Envoi...' : (modeEdition ? 'Mettre à jour' : 'Publier') }}
       </ion-button>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import {
   IonPage, IonContent,
   IonInput, IonTextarea, IonSelect, IonSelectOption,
@@ -172,17 +173,24 @@ import { addOutline, trashOutline, closeOutline, imageOutline } from 'ionicons/i
 import api from '@/services/api';
 import { useNotifications } from '@/composables/useNotifications';
 import { useI18n } from '@/composables/useI18n';
-import type { NouvelleRecette } from '@/types/recette';
+import { useAuth } from '@/composables/useAuth';
+import type { NouvelleRecette, Recette } from '@/types/recette';
 
 const TAILLE_MAX = 3 * 1024 * 1024;
 const LARGEUR_MAX = 1080;
 
 const ionRouter = useIonRouter();
+const route = useRoute();
 const { notifyNewRecipe } = useNotifications();
 const { t } = useI18n();
+const { user } = useAuth();
+const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 const regions = ['Merina', 'Betsileo', 'Sakalava', 'Antandroy', 'Betsimisaraka'] as const;
 const unitesDisponibles = ['g', 'kg', 'kapoaka', 'cuillère à soupe', 'cuillère à café', 'verre', 'pièce', 'L', 'ml', 'selon goût'];
+
+const modeEdition = ref(false);
+const recetteId = ref<string | null>(null);
 
 function formulaireVide(): NouvelleRecette {
   return {
@@ -343,6 +351,39 @@ function valider(): string[] {
   return messages;
 }
 
+async function chargerRecette(id: string) {
+  try {
+    const recette = await api.recetteParId(id);
+    recetteId.value = id;
+    modeEdition.value = true;
+    
+    form.value = {
+      nom: recette.nom,
+      nomMg: recette.nomMg,
+      region: recette.region,
+      description: recette.description,
+      ingredients: recette.ingredients.map(i => ({
+        nom: i.nom,
+        quantite: i.quantite,
+        quantiteNum: i.quantiteNum,
+        unite: i.unite
+      })),
+      etapes: recette.etapes.map(e => typeof e === 'string' ? e : e.description),
+      tempsMin: recette.tempsMin,
+      coutAr: recette.coutAr,
+      portions: recette.portions || 4,
+    };
+    
+    if (recette.imageUrl) {
+      imagePreview.value = recette.imageUrl.startsWith('data:') ? recette.imageUrl : `${BASE_URL}${recette.imageUrl}`;
+      imageNom.value = 'Image existante';
+    }
+  } catch (e) {
+    console.error('Erreur chargement recette:', e);
+    ionRouter.navigate('/tabs/recettes', 'back');
+  }
+}
+
 async function sauvegarder() {
   erreurs.value = valider();
   if (erreurs.value.length > 0) return;
@@ -350,7 +391,7 @@ async function sauvegarder() {
   chargement.value = true;
 
   try {
-    const recette: NouvelleRecette = {
+    const recetteData: Partial<Recette> = {
       nom: form.value.nom.trim(),
       nomMg: form.value.nomMg.trim(),
       region: form.value.region,
@@ -369,11 +410,21 @@ async function sauvegarder() {
       }).filter(e => e),
       tempsMin: form.value.tempsMin,
       coutAr: form.value.coutAr,
+      portions: form.value.portions,
     };
 
-    const image = imageFile.value ? await reduireImage(imageFile.value) : undefined;
-    await api.ajouterRecette(recette, image);
-    await notifyNewRecipe(recette.nom);
+    if (modeEdition.value && recetteId.value && user.value) {
+      // Mode édition : mettre à jour
+      if (imageFile.value) {
+        recetteData.imageUrl = await reduireImage(imageFile.value);
+      }
+      await api.mettreAJourRecette(recetteId.value, recetteData, user.value.uid, user.value.role || 'utilisateur');
+    } else {
+      // Mode création : ajouter
+      const image = imageFile.value ? await reduireImage(imageFile.value) : undefined;
+      await api.ajouterRecette(recetteData as NouvelleRecette, image);
+      await notifyNewRecipe(recetteData.nom);
+    }
 
     reinitialiser();
     ionRouter.navigate('/tabs/recettes', 'root', 'replace');
@@ -382,12 +433,19 @@ async function sauvegarder() {
     if (err.details && Object.keys(err.details).length > 0) {
       erreurs.value = Object.values(err.details);
     } else {
-      erreurs.value = [err.message || "Erreur lors de l'ajout de la recette."];
+      erreurs.value = [err.message || modeEdition.value ? "Erreur lors de la modification de la recette." : "Erreur lors de l'ajout de la recette."];
     }
   } finally {
     chargement.value = false;
   }
 }
+
+onMounted(() => {
+  const id = route.query.id as string;
+  if (id) {
+    chargerRecette(id);
+  }
+});
 </script>
 
 <style scoped>

@@ -42,6 +42,10 @@
 
         <!-- Boutons admin pour modifier/supprimer -->
         <div v-if="peutModifier" class="admin-actions">
+          <ion-button fill="outline" size="small" @click="handleModifier">
+            <ion-icon slot="start" :icon="createOutline" />
+            Modifier
+          </ion-button>
           <ion-button color="danger" fill="outline" size="small" @click="handleSupprimer">
             <ion-icon slot="start" :icon="trashOutline" />
             {{ t('common.delete') }}
@@ -135,7 +139,7 @@ import {
   IonPage, IonContent, IonButton, IonSpinner,
   IonIcon, IonSelect, IonSelectOption, useIonRouter, IonBadge, toastController
 } from '@ionic/vue';
-import { restaurantOutline, heart, heartOutline, arrowBack, trashOutline, cartOutline, airplaneOutline } from 'ionicons/icons';
+import { restaurantOutline, heart, heartOutline, arrowBack, trashOutline, cartOutline, airplaneOutline, createOutline } from 'ionicons/icons';
 import api from '@/services/api';
 import { formatAr, ajusterQuantite } from '@/utils/format';
 import type { Recette, Ingredient } from '@/types/recette';
@@ -227,6 +231,11 @@ async function handleSupprimer() {
     console.error(e);
     alert('Erreur lors de la suppression');
   }
+}
+
+function handleModifier() {
+  if (!recette.value) return;
+  ionRouter.navigate(`/tabs/ajouter?id=${recette.value.id}`, 'forward');
 }
 
 function retour() {

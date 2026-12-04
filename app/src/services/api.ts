@@ -127,6 +127,10 @@ export default {
     return firebaseService.ajouterRecette(recette, image);
   },
 
+  mettreAJourRecette(id: string, updates: Partial<Recette>, userUid: string, userRole: string): Promise<Recette> {
+    return firebaseService.mettreAJourRecette(id, updates, userUid, userRole as any);
+  },
+
   supprimerRecette(id: string, userUid: string, userRole: string): Promise<void> {
     return requete<void>(`/recettes/${id}`, {
       method: 'DELETE',
