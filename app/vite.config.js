@@ -11,6 +11,7 @@ export default defineConfig({
   server: {
     port: 8100,
     host: true,
+
   },
   build: {
     // Pour le build production
