@@ -23,17 +23,19 @@
         class="kaly-champ ion-margin-bottom"
       />
 
-      <ion-select
+      <ion-input
         v-model="form.region"
         label="Région"
         label-placement="floating"
         fill="outline"
         class="kaly-champ ion-margin-bottom"
-      >
-        <ion-select-option v-for="region in regions" :key="region" :value="region">
+        list="regions-list"
+      />
+      <datalist id="regions-list">
+        <option v-for="region in regions" :key="region" :value="region">
           {{ region }}
-        </ion-select-option>
-      </ion-select>
+        </option>
+      </datalist>
 
       <ion-textarea
         v-model="form.description"
@@ -104,7 +106,8 @@
       <h3>Étapes</h3>
       <div v-for="(etape, index) in form.etapes" :key="index" class="ligne">
         <ion-textarea
-          v-model="form.etapes[index]"
+          :model-value="typeof etape === 'string' ? etape : etape.description"
+          @ion-input="form.etapes[index] = $event.detail.value || ''"
           :label="`Étape ${index + 1}`"
           label-placement="floating"
           fill="outline"
@@ -323,7 +326,10 @@ function valider(): string[] {
     messages.push('Chaque ingrédient doit avoir un nom et une quantité.');
   }
 
-  const etapesRemplies = f.etapes.filter(e => e.trim());
+  const etapesRemplies = f.etapes.filter(e => {
+    const texte = typeof e === 'string' ? e : e.description;
+    return texte?.trim();
+  });
   if (etapesRemplies.length === 0) {
     messages.push('Ajoutez au moins une étape.');
   }
@@ -352,7 +358,10 @@ async function sauvegarder() {
       ingredients: form.value.ingredients
         .filter(i => i.nom.trim() && i.quantite.trim())
         .map(i => ({ nom: i.nom.trim(), quantite: i.quantite.trim() })),
-      etapes: form.value.etapes.map(e => e.trim()).filter(e => e),
+      etapes: form.value.etapes.map(e => {
+        const texte = typeof e === 'string' ? e : e.description;
+        return texte?.trim() || '';
+      }).filter(e => e),
       tempsMin: form.value.tempsMin,
       coutAr: form.value.coutAr,
     };

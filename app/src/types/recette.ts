@@ -18,7 +18,7 @@ export interface Recette {
   id: string;
   nom: string;
   nomMg: string;
-  region: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
+  region: string;
   description: string;
   ingredients: Ingredient[];
   etapes: (string | Etape)[]; // Can be string or Etape for Bonus 6
@@ -35,7 +35,7 @@ export interface Recette {
 export interface NouvelleRecette {
   nom: string;
   nomMg: string;
-  region: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
+  region: string;
   description: string;
   ingredients: Ingredient[];
   etapes: (string | Etape)[];
@@ -55,7 +55,7 @@ export interface UserProfile {
   bio?: string;
   photoUrl?: string; // base64
   dateNaissance?: string; // ISO date string
-  regionPreferee?: 'Merina' | 'Betsileo' | 'Sakalava' | 'Antandroy' | 'Betsimisaraka';
+  regionPreferee?: string;
   nombreRecettes?: number;
   createdAt: number;
   updatedAt: number;

@@ -169,7 +169,7 @@ function formatQuantite(ing: Ingredient, facteur: number): string {
     const valeur = total < 1 ? total.toFixed(2) : Math.round(total * 10) / 10;
     
     if (ing.unite) {
-      let unite = ing.unite;
+      let unite = ing.unite.replace('(s)', ''); // Nettoyer l'unité (ex: "pièce(s)" -> "pièce")
       if (total > 1) {
         if (unite === 'cuillère à soupe') unite = t('units.plural_cuillère_soupe');
         else if (unite === 'cuillère à café') unite = t('units.plural_cuillère_café');
@@ -245,6 +245,20 @@ async function charger() {
   try {
     const id = route.params.id as string;
     recette.value = await api.recetteParId(id);
+    
+    // Parser les étapes si elles sont des chaînes JSON
+    if (recette.value && recette.value.etapes) {
+      recette.value.etapes = recette.value.etapes.map(etape => {
+        if (typeof etape === 'string') {
+          try {
+            return JSON.parse(etape);
+          } catch {
+            return etape;
+          }
+        }
+        return etape;
+      });
+    }
   } catch (e: unknown) {
     const err = e as { statut?: number };
     if (err.statut === 404) {

@@ -86,12 +86,36 @@ const totalEtapes = computed(() => recette.value?.etapes.length || 0);
 
 const etapeContenu = computed(() => {
   if (!recette.value) return '';
-  return recette.value.etapes[etapeActuelle.value] || '';
+  const etape = recette.value.etapes[etapeActuelle.value];
+  if (typeof etape === 'string') {
+    try {
+      const parsed = JSON.parse(etape);
+      return parsed.description || etape;
+    } catch {
+      return etape;
+    }
+  }
+  return etape?.description || '';
 });
 
 async function charger() {
   const id = route.params.id as string;
   recette.value = await api.recetteParId(id);
+  
+  // Parser les étapes si elles sont des chaînes JSON
+  if (recette.value && recette.value.etapes) {
+    recette.value.etapes = recette.value.etapes.map(etape => {
+      if (typeof etape === 'string') {
+        try {
+          return JSON.parse(etape);
+        } catch {
+          return etape;
+        }
+      }
+      return etape;
+    });
+  }
+  
   initialiserTimer();
 }
 
@@ -99,6 +123,14 @@ function initialiserTimer() {
   dureeRestante.value = null;
   timerActif.value = false;
   clearInterval(timerInterval);
+  
+  // Extraire la durée de l'étape actuelle
+  if (recette.value) {
+    const etape = recette.value.etapes[etapeActuelle.value];
+    if (typeof etape === 'object' && etape.dureeMin) {
+      dureeRestante.value = etape.dureeMin * 60; // Convertir en secondes
+    }
+  }
 }
 
 function formatTime(seconds: number) {
